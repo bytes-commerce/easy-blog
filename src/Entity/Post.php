@@ -6,6 +6,7 @@ namespace BytesCommerce\EasyBlog\Entity;
 
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Repository\PostRepository;
+use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -99,12 +100,12 @@ class Post implements TimeAwareInterface
 
     public function getContent(): ?string
     {
-        return $this->content;
+        return $this->content !== null ? HtmlHeadingSanitizer::downgradeH1ToH2($this->content) : null;
     }
 
     public function setContent(string $content): static
     {
-        $this->content = $content;
+        $this->content = HtmlHeadingSanitizer::downgradeH1ToH2($content);
 
         return $this;
     }

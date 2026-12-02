@@ -6,6 +6,7 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
+use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
 use Doctrine\ORM\EntityManagerInterface;
 use DOMDocument;
 use DOMXPath;
@@ -95,6 +96,11 @@ class PostCrudController extends AbstractCrudController
         yield TextEditorField::new('content', self::trans('blog.field.content'))
             ->hideOnIndex()
             ->setColumns('col-sm-12')
+            ->setTrixEditorConfig([
+                'blockAttributes' => [
+                    'heading1' => ['tagName' => 'h2'],
+                ],
+            ])
             ->setHelp(self::trans('blog.help.content'));
 
         foreach ($this->getSeoFields() as $field) {
@@ -130,6 +136,25 @@ class PostCrudController extends AbstractCrudController
     /**
      * @param Post $entityInstance
      */
+    public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
+    {
+        if (!$entityInstance instanceof Post) {
+            return;
+        }
+
+        $content = $entityInstance->getContent();
+        if ($content !== null) {
+            $entityInstance->setContent(
+                HtmlHeadingSanitizer::downgradeH1ToH2($this->wrapCodeBlockContainersInPre($content)),
+            );
+        }
+
+        parent::persistEntity($entityManager, $entityInstance);
+    }
+
+    /**
+     * @param Post $entityInstance
+     */
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
         if (!$entityInstance instanceof Post) {
@@ -138,7 +163,9 @@ class PostCrudController extends AbstractCrudController
 
         $content = $entityInstance->getContent();
         if ($content !== null) {
-            $entityInstance->setContent($this->wrapCodeBlockContainersInPre($content));
+            $entityInstance->setContent(
+                HtmlHeadingSanitizer::downgradeH1ToH2($this->wrapCodeBlockContainersInPre($content)),
+            );
         }
 
         $entityInstance->setUpdatedAt(new \DateTimeImmutable());

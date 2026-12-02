@@ -64,6 +64,11 @@ class CategoryCrudController extends AbstractCrudController
         yield FormField::addFieldset(self::trans('blog.fieldset.content'), 'fa fa-info');
         yield TextEditorField::new('description', self::trans('blog.field.description'))
             ->setColumns('col-sm-12')
+            ->setTrixEditorConfig([
+                'blockAttributes' => [
+                    'heading1' => ['tagName' => 'h2'],
+                ],
+            ])
             ->setHelp(self::trans('blog.help.description'));
 
         foreach ($this->getSeoFields() as $field) {
@@ -72,6 +77,11 @@ class CategoryCrudController extends AbstractCrudController
 
         yield TextEditorField::new('bottom_description', self::trans('blog.field.bottom_description'))
             ->setColumns('col-sm-12')
+            ->setTrixEditorConfig([
+                'blockAttributes' => [
+                    'heading1' => ['tagName' => 'h2'],
+                ],
+            ])
             ->setHelp(self::trans('blog.help.bottom_description'));
 
         yield FormField::addFieldset(self::trans('blog.fieldset.relation'), 'fa fa-info');

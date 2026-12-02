@@ -39,6 +39,11 @@ class FaqCrudController extends AbstractCrudController
 
         yield TextEditorField::new('answer', self::trans('blog.field.answer'))
             ->setColumns('col-sm-12')
+            ->setTrixEditorConfig([
+                'blockAttributes' => [
+                    'heading1' => ['tagName' => 'h2'],
+                ],
+            ])
             ->setHelp(self::trans('blog.help.answer'));
     }
 }
