@@ -17,6 +17,8 @@
 
     {{ parent() }}
 
+    <script type="module" src="{{ app.request.basePath }}/bundles/easyblog/easy-blog-hugerte.js"></script>
+
     {% if ea().request.query.get('referrer') %}
         <input type="hidden" name="referrer" value="{{ ea().request.query.get('referrer') }}">
     {% endif %}
@@ -36,7 +38,6 @@
                     });
                     tooltip.disable();
                 } else {
-                    // Fallback for environments without Bootstrap JS.
                     input.setAttribute('title', '');
                 }
 
@@ -90,19 +91,16 @@
     </script>
 
     <style>
-        /* Remove the decorative chevron that EasyAdmin renders next to fieldset labels. */
         .form-fieldset-collapse-marker,
         .form-collection-item-collapse-marker {
             display: none !important;
         }
 
-        /* Character counter shown under inputs with a maxlength attribute. */
         .char-counter {
             margin-top: 0.25rem;
             font-size: 0.75rem;
         }
 
-        /* Make the slug validation tooltip visually match the error state. */
         .slug-invalid-tooltip .tooltip-inner {
             background-color: var(--bs-danger, #dc3545);
         }
@@ -162,7 +160,6 @@
                     {% endif %}
                 {% if has_input_groups %}</div>{% endif %}
 
-                {# Default help text is rendered as a tooltip on the label; do not repeat it here. #}
                 {{- form_errors(form) -}}
             </div>
         </div>
@@ -172,3 +169,11 @@
         <div class="flex-fill"></div>
     {% endif %}
 {% endblock form_row %}
+
+{% block ea_text_editor_widget %}
+    {{ form_widget(form, {attr: attr|merge({
+        class: 'form-control easy-blog-hugerte-editor',
+        'data-easy-blog-hugerte': 'true',
+        'data-easy-blog-hugerte-height': form.vars.ea_vars.field.customOptions.get('hugeRteHeight')|default(420),
+    })}) }}
+{% endblock ea_text_editor_widget %}

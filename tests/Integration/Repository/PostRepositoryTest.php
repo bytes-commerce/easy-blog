@@ -8,10 +8,13 @@ use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Repository\PostRepository;
+use BytesCommerce\EasyBlog\Tests\Support\TestManagerRegistry;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
-use Doctrine\DBAL\SQLiteAdapter;
-use Doctrine\DBAL\Driver\PDOSqlite\Driver;
+use BytesCommerce\EasyBlog\EventListener\AuthorRelationListener;
+use Doctrine\ORM\Events;
+use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\TestCase;
 
 final class PostRepositoryTest extends TestCase
@@ -21,72 +24,28 @@ final class PostRepositoryTest extends TestCase
 
     protected function setUp(): void
     {
-        // Create a simple in-memory SQLite database for testing
-        $config = ORMSetup::createAttributeMetadataConfiguration(
-            paths: [__DIR__ . '/../../src/Entity'],
+        $config = ORMSetup::createAttributeMetadataConfig(
+            paths: [dirname(__DIR__, 3) . '/src/Entity'],
             isDevMode: true,
         );
+        if (PHP_VERSION_ID >= 80400) {
+            $config->enableNativeLazyObjects(true);
+        } else {
+            $config->setProxyDir(sys_get_temp_dir() . '/easy-blog-proxies');
+            $config->setProxyNamespace('EasyBlogProxies');
+        }
 
-        $connection = new \Doctrine\DBAL\Connection(
-            ['url' => 'sqlite:///:memory:'],
-            new Driver()
-        );
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
 
         $this->entityManager = new EntityManager($connection, $config);
-        $this->repository = new PostRepository($this->entityManager->getMetadataFactory());
+        $this->entityManager->getEventManager()->addEventListener([Events::loadClassMetadata], new AuthorRelationListener(false));
+        $this->repository = new PostRepository(new TestManagerRegistry($this->entityManager));
 
-        // Create schema
-        $this->createSchema();
-    }
-
-    private function createSchema(): void
-    {
-        $connection = $this->entityManager->getConnection();
-
-        $connection->executeStatement('
-            CREATE TABLE IF NOT EXISTS post (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                created_at DATETIME,
-                updated_at DATETIME,
-                seo_title VARCHAR(255) DEFAULT NULL,
-                seo_description VARCHAR(255) DEFAULT NULL,
-                seo_keywords VARCHAR(255) DEFAULT NULL,
-                name VARCHAR(255) NOT NULL,
-                slug VARCHAR(255) NOT NULL,
-                content LONGTEXT NOT NULL,
-                image VARCHAR(255) DEFAULT NULL,
-                excerpt LONGTEXT DEFAULT NULL,
-                credits LONGTEXT DEFAULT NULL,
-                access_counter INT DEFAULT NULL,
-                status INT NOT NULL
-            )
-        ');
-
-        $connection->executeStatement('
-            CREATE TABLE IF NOT EXISTS category (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                created_at DATETIME,
-                updated_at DATETIME,
-                seo_title VARCHAR(255) DEFAULT NULL,
-                seo_description VARCHAR(255) DEFAULT NULL,
-                seo_keywords VARCHAR(255) DEFAULT NULL,
-                name LONGTEXT NOT NULL,
-                slug VARCHAR(255) NOT NULL,
-                description LONGTEXT DEFAULT NULL,
-                bottom_description LONGTEXT DEFAULT NULL,
-                parent_id INT DEFAULT NULL,
-                sort_order INT DEFAULT NULL,
-                access_counter INT DEFAULT NULL
-            )
-        ');
-
-        $connection->executeStatement('
-            CREATE TABLE IF NOT EXISTS blog_post_category (
-                post_id INTEGER NOT NULL,
-                category_id INTEGER NOT NULL,
-                PRIMARY KEY(post_id, category_id)
-            )
-        ');
+        $schemaTool = new SchemaTool($this->entityManager);
+        $schemaTool->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
     }
 
     public function testAddPost(): void
@@ -152,11 +111,12 @@ final class PostRepositoryTest extends TestCase
         $post->setStatus(BlogStateEnum::DRAFT);
 
         $this->repository->add($post);
-        $this->assertNotNull($this->repository->find($post->getId()));
+        $id = $post->getId();
+        $this->assertNotNull($this->repository->find($id));
 
         $this->repository->delete($post);
 
-        $this->assertNull($this->repository->find($post->getId()));
+        $this->assertNull($this->repository->find($id));
     }
 
     protected function tearDown(): void

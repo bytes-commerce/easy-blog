@@ -37,6 +37,9 @@ class Post implements TimeAwareInterface
      * @var Collection<int, Category>
      */
     #[ORM\ManyToMany(targetEntity: Category::class, inversedBy: 'posts')]
+    #[ORM\JoinTable(name: 'bytes_commerce_blog_post_category')]
+    #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'category_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     private Collection $categories;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -60,10 +63,23 @@ class Post implements TimeAwareInterface
     #[ORM\Column(type: 'integer', enumType: BlogStateEnum::class)]
     private BlogStateEnum $status;
 
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $hideOnHomepage = false;
+
+    /**
+     * @var Collection<int, AuthorAwareInterface>
+     */
+    #[ORM\ManyToMany(targetEntity: AuthorAwareInterface::class)]
+    #[ORM\JoinTable(name: 'bytes_commerce_blog_post_user')]
+    #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $users;
+
     public function __construct()
     {
         $this->categories = new ArrayCollection();
         $this->faqs = new ArrayCollection();
+        $this->users = new ArrayCollection();
         $this->status = BlogStateEnum::DRAFT;
         $this->created_at = new \DateTimeImmutable();
         $this->updated_at = new \DateTimeImmutable();
@@ -108,6 +124,40 @@ class Post implements TimeAwareInterface
         $this->content = HtmlHeadingSanitizer::downgradeH1ToH2($content);
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, AuthorAwareInterface>
+     */
+    public function getUsers(): Collection
+    {
+        return $this->users;
+    }
+
+    public function addUser(AuthorAwareInterface $user): static
+    {
+        if (!$this->users->contains($user)) {
+            $this->users->add($user);
+        }
+
+        return $this;
+    }
+
+    public function removeUser(AuthorAwareInterface $user): static
+    {
+        $this->users->removeElement($user);
+
+        return $this;
+    }
+
+    public function isHideOnHomepage(): bool
+    {
+        return $this->hideOnHomepage;
+    }
+
+    public function setHideOnHomepage(bool $hideOnHomepage): void
+    {
+        $this->hideOnHomepage = $hideOnHomepage;
     }
 
     /**

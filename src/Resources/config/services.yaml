@@ -4,7 +4,6 @@ services:
         autoconfigure: true
         public: false
 
-    # Repository registrations with explicit doctrine registry
     BytesCommerce\EasyBlog\Repository\PostRepository:
         arguments:
             $registry: '@doctrine'
@@ -17,15 +16,15 @@ services:
         arguments:
             $registry: '@doctrine'
 
-    # Repository interfaces as direct service references
     BytesCommerce\EasyBlog\Repository\PostRepositoryInterface: '@BytesCommerce\EasyBlog\Repository\PostRepository'
 
     BytesCommerce\EasyBlog\Repository\CategoryRepositoryInterface: '@BytesCommerce\EasyBlog\Repository\CategoryRepository'
 
     BytesCommerce\EasyBlog\Repository\FaqRepositoryInterface: '@BytesCommerce\EasyBlog\Repository\FaqRepository'
 
-    # Controller registration with EasyAdmin
     BytesCommerce\EasyBlog\Controller\Backend\PostCrudController:
+        arguments:
+            $postPreviewRoute: '%easy_blog.post_preview_route%'
         tags: ['easyadmin.controller']
 
     BytesCommerce\EasyBlog\Controller\Backend\CategoryCrudController:
@@ -34,10 +33,33 @@ services:
     BytesCommerce\EasyBlog\Controller\Backend\FaqCrudController:
         tags: ['easyadmin.controller']
 
-    # Blog frontend controller
     BytesCommerce\EasyBlog\Controller\BlogController:
         arguments:
             $postRepository: '@BytesCommerce\EasyBlog\Repository\PostRepositoryInterface'
             $categoryRepository: '@BytesCommerce\EasyBlog\Repository\CategoryRepositoryInterface'
             $cache: '@cache.app'
         tags: ['controller.service_arguments']
+
+    BytesCommerce\EasyBlog\EventListener\LifecycleListener:
+        arguments:
+            $eventDispatcher: '@event_dispatcher'
+        tags:
+            - { name: doctrine.event_listener, event: prePersist, method: prePersist }
+            - { name: doctrine.event_listener, event: preUpdate, method: preUpdate }
+            - { name: doctrine.event_listener, event: postPersist, method: postPersist }
+            - { name: doctrine.event_listener, event: postUpdate, method: postUpdate }
+            - { name: doctrine.event_listener, event: preRemove, method: preRemove }
+            - { name: doctrine.event_listener, event: postRemove, method: postRemove }
+
+    BytesCommerce\EasyBlog\EventListener\AuthorRelationListener:
+        arguments:
+            $enabled: '%easy_blog.author_relation%'
+        tags:
+            - { name: doctrine.event_listener, event: loadClassMetadata, method: loadClassMetadata }
+
+    Doctrine\ORM\Tools\ResolveTargetEntityListener:
+        calls:
+            - addResolveTargetEntity: ['BytesCommerce\EasyBlog\Entity\AuthorAwareInterface', '%easy_blog.user.entity%', []]
+        tags:
+            - { name: doctrine.event_listener, event: loadClassMetadata, method: loadClassMetadata }
+            - { name: doctrine.event_listener, event: onClassMetadataNotFound, method: onClassMetadataNotFound }

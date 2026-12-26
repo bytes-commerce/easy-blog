@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 trait SeoDataTrait
 {
-    #[ORM\Column(length: 120, nullable: true)]
+    #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 120)]
     protected ?string $seoTitle = null;
 
@@ -18,7 +18,7 @@ trait SeoDataTrait
     #[Assert\Length(max: 500)]
     protected ?string $seoDescription = null;
 
-    #[ORM\Column(length: 170, nullable: true)]
+    #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 170)]
     protected ?string $seoKeywords = null;
 

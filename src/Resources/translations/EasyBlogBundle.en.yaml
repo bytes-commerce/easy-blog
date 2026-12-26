@@ -30,6 +30,7 @@ blog:
         children: Subcategories
         access_counter: Views
         status: Status
+        hide_on_homepage: Hide on homepage
         content: Content
         image: Featured image
         credits: Image credits
@@ -50,6 +51,7 @@ blog:
         parent: "Optional: select a parent category."
         children: "Optional: subcategories assigned to this category."
         access_counter: "How often this category has been viewed."
+        hide_on_homepage: "Prevents the post from appearing on the homepage."
         status: "Draft = not publicly visible. Published = visible to visitors."
         content: "The actual blog post content."
         image: "Featured image of the post."

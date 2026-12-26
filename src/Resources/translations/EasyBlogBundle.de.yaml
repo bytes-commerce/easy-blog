@@ -30,6 +30,7 @@ blog:
         children: Unterkategorien
         access_counter: Aufrufe
         status: Status
+        hide_on_homepage: Auf Startseite ausblenden
         content: Inhalt
         image: Titelbild
         credits: Bildnachweis
@@ -50,6 +51,7 @@ blog:
         parent: "Optional: Wähle eine übergeordnete Kategorie aus."
         children: "Optional: Unterkategorien, die dieser Kategorie zugeordnet sind."
         access_counter: "Wie oft diese Kategorie aufgerufen wurde."
+        hide_on_homepage: "Beitrag wird nicht auf der Startseite angezeigt."
         status: "Entwurf = noch nicht öffentlich sichtbar. Veröffentlicht = für Besucher sichtbar."
         content: "Der eigentliche Blog-Inhalt."
         image: "Titelbild des Beitrags."

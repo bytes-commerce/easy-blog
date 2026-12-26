@@ -219,3 +219,39 @@ BytesCommerce\EasyBlog\
 ## License
 
 MIT
+
+## Extending EasyBlog
+
+EasyBlog dispatches Symfony events around Doctrine lifecycle operations for `Post`, `Category` and `Faq`. Host applications can subscribe to them to add custom behavior without modifying the bundle.
+
+Available events are defined in `BytesCommerce\EasyBlog\Event\EasyBlogEvents`:
+
+- `POST_SAVING`, `POST_SAVED`, `POST_DELETING`, `POST_DELETED`
+- `CATEGORY_SAVING`, `CATEGORY_SAVED`, `CATEGORY_DELETING`, `CATEGORY_DELETED`
+- `FAQ_SAVING`, `FAQ_SAVED`, `FAQ_DELETING`, `FAQ_DELETED`
+
+The `*_SAVING` and `*_DELETING` events run before Doctrine flushes, so listeners can still modify the entity. `*_SAVED` and `*_DELETED` run after the flush.
+
+```php
+use BytesCommerce\EasyBlog\Event\EasyBlogEvents;
+use BytesCommerce\EasyBlog\Event\PostEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener(EasyBlogEvents::POST_SAVING)]
+final class BlogPostHook
+{
+    public function __invoke(PostEvent $event): void
+    {
+        $event->post->setUpdatedAt(new \DateTimeImmutable());
+    }
+}
+
+#[AsEventListener(EasyBlogEvents::POST_SAVED)]
+final class BlogPostSavedHook
+{
+    public function __invoke(PostEvent $event): void
+    {
+        // trigger indexing, notifications or custom integrations
+    }
+}
+```

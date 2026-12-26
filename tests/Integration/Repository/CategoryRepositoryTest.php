@@ -6,9 +6,13 @@ namespace BytesCommerce\EasyBlog\Tests\Integration\Repository;
 
 use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Repository\CategoryRepository;
+use BytesCommerce\EasyBlog\Tests\Support\TestManagerRegistry;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
-use Doctrine\DBAL\Driver\PDOSqlite\Driver;
+use BytesCommerce\EasyBlog\EventListener\AuthorRelationListener;
+use Doctrine\ORM\Events;
+use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\TestCase;
 
 final class CategoryRepositoryTest extends TestCase
@@ -18,43 +22,28 @@ final class CategoryRepositoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $config = ORMSetup::createAttributeMetadataConfiguration(
-            paths: [__DIR__ . '/../../src/Entity'],
+        $config = ORMSetup::createAttributeMetadataConfig(
+            paths: [dirname(__DIR__, 3) . '/src/Entity'],
             isDevMode: true,
         );
+        if (PHP_VERSION_ID >= 80400) {
+            $config->enableNativeLazyObjects(true);
+        } else {
+            $config->setProxyDir(sys_get_temp_dir() . '/easy-blog-proxies');
+            $config->setProxyNamespace('EasyBlogProxies');
+        }
 
-        $connection = new \Doctrine\DBAL\Connection(
-            ['url' => 'sqlite:///:memory:'],
-            new Driver()
-        );
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
 
         $this->entityManager = new EntityManager($connection, $config);
-        $this->repository = new CategoryRepository($this->entityManager->getMetadataFactory());
+        $this->entityManager->getEventManager()->addEventListener([Events::loadClassMetadata], new AuthorRelationListener(false));
+        $this->repository = new CategoryRepository(new TestManagerRegistry($this->entityManager));
 
-        $this->createSchema();
-    }
-
-    private function createSchema(): void
-    {
-        $connection = $this->entityManager->getConnection();
-
-        $connection->executeStatement('
-            CREATE TABLE IF NOT EXISTS category (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                created_at DATETIME,
-                updated_at DATETIME,
-                seo_title VARCHAR(255) DEFAULT NULL,
-                seo_description VARCHAR(255) DEFAULT NULL,
-                seo_keywords VARCHAR(255) DEFAULT NULL,
-                name LONGTEXT NOT NULL,
-                slug VARCHAR(255) NOT NULL,
-                description LONGTEXT DEFAULT NULL,
-                bottom_description LONGTEXT DEFAULT NULL,
-                parent_id INT DEFAULT NULL,
-                sort_order INT DEFAULT NULL,
-                access_counter INT DEFAULT NULL
-            )
-        ');
+        $schemaTool = new SchemaTool($this->entityManager);
+        $schemaTool->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
     }
 
     public function testAddCategory(): void
@@ -108,11 +97,12 @@ final class CategoryRepositoryTest extends TestCase
         $category->setSlug('to-delete');
 
         $this->repository->add($category);
-        $this->assertNotNull($this->repository->find($category->getId()));
+        $id = $category->getId();
+        $this->assertNotNull($this->repository->find($id));
 
         $this->repository->delete($category);
 
-        $this->assertNull($this->repository->find($category->getId()));
+        $this->assertNull($this->repository->find($id));
     }
 
     protected function tearDown(): void

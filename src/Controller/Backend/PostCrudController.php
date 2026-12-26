@@ -6,6 +6,7 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
+use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
 use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
 use Doctrine\ORM\EntityManagerInterface;
 use DOMDocument;
@@ -14,23 +15,27 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\CollectionField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * @extends AbstractCrudController<Post>
+ */
 class PostCrudController extends AbstractCrudController
 {
     use SeoDataCrudTrait;
 
     public function __construct(
         private readonly TranslatorInterface $translator,
+        private readonly string $postPreviewRoute = 'website_blog_article',
     ) {}
 
     public static function getEntityFqcn(): string
@@ -87,20 +92,20 @@ class PostCrudController extends AbstractCrudController
             ])
             ->setHelp(self::trans('blog.help.status'));
 
+        yield BooleanField::new('hideOnHomepage', self::trans('blog.field.hide_on_homepage'))
+            ->setColumns('col-sm-6 col-md-2')
+            ->setHelp(self::trans('blog.help.hide_on_homepage'));
+
         yield NumberField::new('access_counter', self::trans('blog.field.access_counter'))
             ->setDisabled()
             ->setColumns('col-sm-12 col-md-2')
             ->setHelp(self::trans('blog.help.access_counter'));
 
         yield FormField::addFieldset(self::trans('blog.fieldset.content'), 'fa fa-pencil');
-        yield TextEditorField::new('content', self::trans('blog.field.content'))
+        yield HugeRteField::new('content', self::trans('blog.field.content'))
             ->hideOnIndex()
             ->setColumns('col-sm-12')
-            ->setTrixEditorConfig([
-                'blockAttributes' => [
-                    'heading1' => ['tagName' => 'h2'],
-                ],
-            ])
+            ->setHeight(580)
             ->setHelp(self::trans('blog.help.content'));
 
         foreach ($this->getSeoFields() as $field) {
@@ -133,15 +138,8 @@ class PostCrudController extends AbstractCrudController
             ->setHelp(self::trans('blog.help.faqs'));
     }
 
-    /**
-     * @param Post $entityInstance
-     */
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        if (!$entityInstance instanceof Post) {
-            return;
-        }
-
         $content = $entityInstance->getContent();
         if ($content !== null) {
             $entityInstance->setContent(
@@ -152,15 +150,8 @@ class PostCrudController extends AbstractCrudController
         parent::persistEntity($entityManager, $entityInstance);
     }
 
-    /**
-     * @param Post $entityInstance
-     */
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        if (!$entityInstance instanceof Post) {
-            return;
-        }
-
         $content = $entityInstance->getContent();
         if ($content !== null) {
             $entityInstance->setContent(
@@ -177,10 +168,11 @@ class PostCrudController extends AbstractCrudController
         $actions = parent::configureActions($actions);
 
         $viewPost = Action::new('viewPost', self::trans('blog.action.view_post'))
-            ->linkToRoute('website_blog_article', fn (Post $entity) => ['slug' => $entity->getSlug()])
+            ->linkToRoute($this->postPreviewRoute, fn (Post $entity) => ['slug' => $entity->getSlug()])
             ->displayIf(fn ($entity) => $entity->getId() !== null)
             ->addCssClass('btn btn-success');
         $actions->add(Crud::PAGE_EDIT, $viewPost);
+        $actions->add(Crud::PAGE_EDIT, Action::DELETE);
 
         return $actions;
     }
