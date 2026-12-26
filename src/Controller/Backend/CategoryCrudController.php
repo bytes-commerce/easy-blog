@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Category;
+use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * @extends AbstractCrudController<Category>
+ */
 class CategoryCrudController extends AbstractCrudController
 {
     use SeoDataCrudTrait;
@@ -62,26 +65,18 @@ class CategoryCrudController extends AbstractCrudController
             ->setHelp(self::trans('blog.help.sort_order'));
 
         yield FormField::addFieldset(self::trans('blog.fieldset.content'), 'fa fa-info');
-        yield TextEditorField::new('description', self::trans('blog.field.description'))
+        yield HugeRteField::new('description', self::trans('blog.field.description'))
             ->setColumns('col-sm-12')
-            ->setTrixEditorConfig([
-                'blockAttributes' => [
-                    'heading1' => ['tagName' => 'h2'],
-                ],
-            ])
+            ->setHeight(360)
             ->setHelp(self::trans('blog.help.description'));
 
         foreach ($this->getSeoFields() as $field) {
             yield $field;
         }
 
-        yield TextEditorField::new('bottom_description', self::trans('blog.field.bottom_description'))
+        yield HugeRteField::new('bottom_description', self::trans('blog.field.bottom_description'))
             ->setColumns('col-sm-12')
-            ->setTrixEditorConfig([
-                'blockAttributes' => [
-                    'heading1' => ['tagName' => 'h2'],
-                ],
-            ])
+            ->setHeight(360)
             ->setHelp(self::trans('blog.help.bottom_description'));
 
         yield FormField::addFieldset(self::trans('blog.fieldset.relation'), 'fa fa-info');

@@ -8,7 +8,6 @@ use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Repository\CategoryRepositoryInterface;
 use BytesCommerce\EasyBlog\Repository\PostRepositoryInterface;
-use Doctrine\Common\Collections\ArrayCollection;
 use DOMDocument;
 use DOMXPath;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,7 +30,7 @@ class BlogController extends AbstractController
 
     #[Route('/beitraege/{page}', name: 'blog.category.all-posts', requirements: [
         'page' => '\d+',
-    ], methods: ['GET'])]
+    ], defaults: ['page' => 1], methods: ['GET'])]
     public function showAllPostsAction(?int $page = 1): Response
     {
         $posts = $this->postRepository->findBy(['status' => BlogStateEnum::PUBLISHED], ['created_at' => 'DESC']);
@@ -49,7 +48,7 @@ class BlogController extends AbstractController
     #[Route('/beitraege/{slug}/{page}', name: 'blog.category', requirements: [
         'page' => '\d+',
         'slug' => '[a-z0-9-]+',
-    ], methods: ['GET'])]
+    ], defaults: ['page' => 1], methods: ['GET'])]
     public function showCategory(?string $slug = null, int $page = 1): Response
     {
         if ($slug !== null) {
@@ -92,12 +91,12 @@ class BlogController extends AbstractController
                 return $this->redirectToRoute('blog.category.all-posts');
             }
 
-            $contentPayload = $this->createHeadingIndexAndModifyHTML($post->getContent());
-            $post->setContent($contentPayload->get('content'));
+            $contentPayload = $this->createHeadingIndexAndModifyHTML($post->getContent() ?? '');
+            $post->setContent($contentPayload['content']);
 
             return $this->render('@EasyBlog/blog/post/view.html.twig', [
                 'post' => $post,
-                'index' => $contentPayload->get('index'),
+                'index' => $contentPayload['index'],
             ]);
         }
 
@@ -120,7 +119,10 @@ class BlogController extends AbstractController
         return trim(preg_replace('/[^a-z0-9]/', '-', strtolower($string)), '-');
     }
 
-    private function createHeadingIndexAndModifyHTML(string $html): ArrayCollection
+    /**
+     * @return array{content: string, index: list<array{title: string, targetAnchor: string, tag: string}>}
+     */
+    private function createHeadingIndexAndModifyHTML(string $html): array
     {
         $dom = new DOMDocument();
         libxml_use_internal_errors(true);
@@ -150,14 +152,14 @@ class BlogController extends AbstractController
             ];
         }
 
-        return new ArrayCollection([
+        return [
             'content' => str_replace(
                 ['<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">', '<html>', '</html>', '<body>', '</body>'],
                 '',
-                $dom->saveHTML(),
+                (string) $dom->saveHTML(),
             ),
-            'index' => $index
-        ]);
+            'index' => $index,
+        ];
     }
 
     /**

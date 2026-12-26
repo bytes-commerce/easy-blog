@@ -39,7 +39,7 @@ final class HtmlHeadingSanitizerTest extends TestCase
         $post->setContent('<h1>Altbestand</h1><p>Inhalt</p>');
         self::assertSame('<h2>Altbestand</h2><p>Inhalt</p>', $post->getContent());
 
-        // Simulate legacy DB row loaded directly into private property via Doctrine reflection
+
         $ref = new \ReflectionProperty(Post::class, 'content');
         $ref->setValue($post, '<h1>Aus Datenbank</h1><p>Altbestand</p>');
 

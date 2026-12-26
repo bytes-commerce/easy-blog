@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Faq;
+use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
+/**
+ * @extends AbstractCrudController<Faq>
+ */
 class FaqCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string
@@ -37,13 +40,9 @@ class FaqCrudController extends AbstractCrudController
             ->setFormTypeOption('attr.maxlength', 255)
             ->setHelp(self::trans('blog.help.question'));
 
-        yield TextEditorField::new('answer', self::trans('blog.field.answer'))
+        yield HugeRteField::new('answer', self::trans('blog.field.answer'))
             ->setColumns('col-sm-12')
-            ->setTrixEditorConfig([
-                'blockAttributes' => [
-                    'heading1' => ['tagName' => 'h2'],
-                ],
-            ])
+            ->setHeight(300)
             ->setHelp(self::trans('blog.help.answer'));
     }
 }
