@@ -30,6 +30,9 @@ final class PostRepositoryTest extends TestCase
         );
         if (PHP_VERSION_ID >= 80400) {
             $config->enableNativeLazyObjects(true);
+        } else {
+            $config->setProxyDir(sys_get_temp_dir() . '/easy-blog-proxies');
+            $config->setProxyNamespace('EasyBlogProxies');
         }
 
         $connection = DriverManager::getConnection([
