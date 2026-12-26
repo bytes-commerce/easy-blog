@@ -41,7 +41,7 @@ final class LifecycleListenerTest extends TestCase
         }
 
         $post = new Post();
-        $args = new LifecycleEventArgs($post, self::createStub(ObjectManager::class));
+        $args = new LifecycleEventArgs($post, $this->createStub(ObjectManager::class));
 
         $listener->prePersist($args);
         $listener->preUpdate($args);
@@ -70,7 +70,7 @@ final class LifecycleListenerTest extends TestCase
         });
 
         $category = new Category();
-        $listener->postPersist(new LifecycleEventArgs($category, self::createStub(ObjectManager::class)));
+        $listener->postPersist(new LifecycleEventArgs($category, $this->createStub(ObjectManager::class)));
 
         self::assertSame($category, $received);
     }
@@ -85,7 +85,7 @@ final class LifecycleListenerTest extends TestCase
         });
 
         $faq = new Faq();
-        $listener->postRemove(new LifecycleEventArgs($faq, self::createStub(ObjectManager::class)));
+        $listener->postRemove(new LifecycleEventArgs($faq, $this->createStub(ObjectManager::class)));
 
         self::assertSame($faq, $received);
     }
@@ -99,7 +99,7 @@ final class LifecycleListenerTest extends TestCase
             $called = true;
         });
 
-        $listener->prePersist(new LifecycleEventArgs(new stdClass(), self::createStub(ObjectManager::class)));
+        $listener->prePersist(new LifecycleEventArgs(new stdClass(), $this->createStub(ObjectManager::class)));
 
         self::assertFalse($called);
     }
