@@ -22,14 +22,12 @@ final class EasyBlogExtension extends Extension
         );
         $loader->load('services.yaml');
 
-
         $container->setParameter('easy_blog.user.entity', $config['user_entity'] ?? 'App\\Entity\\User');
         $container->setParameter('easy_blog.post_preview_route', $config['post_preview_route'] ?? 'website_blog_article');
         $container->setParameter('easy_blog.author_relation', $config['author_relation'] ?? false);
         $container->setParameter('easy_blog.vich_uploader', $config['vich_uploader'] ?? []);
         $container->setParameter('easy_blog.cache', $config['cache'] ?? []);
         $container->setParameter('easy_blog.pagination', $config['pagination'] ?? []);
-
     }
 
     public function getAlias(): string

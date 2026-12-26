@@ -29,8 +29,6 @@ final class EasyBlogBundle extends Bundle
 
     public function getPath(): string
     {
-
-
         return __DIR__;
     }
 }

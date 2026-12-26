@@ -10,14 +10,10 @@ use BytesCommerce\EasyBlog\Controller\Backend\PostCrudController;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 
-
-
-
 final class AddEasyAdminControllersPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {
-
         $taggedServices = [
             PostCrudController::class,
             CategoryCrudController::class,
