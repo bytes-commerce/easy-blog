@@ -12,13 +12,17 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Webmozart\Assert\Assert;
 
 /**
  * @extends AbstractCrudController<Faq>
  */
 class FaqCrudController extends AbstractCrudController
 {
-    public function __construct(private readonly ContentSanitizer $contentSanitizer) {}
+    public function __construct(
+        private readonly ContentSanitizer $contentSanitizer,
+    ) {
+    }
 
     public static function getEntityFqcn(): string
     {
@@ -35,23 +39,16 @@ class FaqCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Faq::class, 'Expected a Faq entity.');
         $this->sanitizeFaq($entityInstance);
         parent::persistEntity($entityManager, $entityInstance);
     }
 
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Faq::class, 'Expected a Faq entity.');
         $this->sanitizeFaq($entityInstance);
         parent::updateEntity($entityManager, $entityInstance);
-    }
-
-    private function sanitizeFaq(object $entityInstance): void
-    {
-        if (!$entityInstance instanceof Faq) {
-            return;
-        }
-
-        $entityInstance->setAnswer($this->contentSanitizer->sanitize($entityInstance->getAnswer() ?? ''));
     }
 
     public function configureFields(string $pageName): iterable
@@ -69,5 +66,10 @@ class FaqCrudController extends AbstractCrudController
             ->setColumns('col-sm-12')
             ->setHeight(300)
             ->setHelp(self::trans('blog.help.answer'));
+    }
+
+    private function sanitizeFaq(Faq $entityInstance): void
+    {
+        $entityInstance->setAnswer($this->contentSanitizer->sanitize($entityInstance->getAnswer() ?? ''));
     }
 }

@@ -7,8 +7,8 @@ namespace BytesCommerce\EasyBlog\Form\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Contracts\Field\FieldInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FieldTrait;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Type\TextEditorType;
-use InvalidArgumentException;
 use Symfony\Contracts\Translation\TranslatableInterface;
+use Webmozart\Assert\Assert;
 
 final class HugeRteField implements FieldInterface
 {
@@ -30,9 +30,7 @@ final class HugeRteField implements FieldInterface
 
     public function setHeight(int $height): self
     {
-        if ($height < 120) {
-            throw new InvalidArgumentException(sprintf('The HugeRTE height must be at least 120px (%d given).', $height));
-        }
+        Assert::greaterThanEq($height, 120, 'The HugeRTE height must be at least 120px.');
 
         $this->setCustomOption(self::OPTION_HEIGHT, $height);
 

@@ -9,19 +9,20 @@ use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 
 final readonly class AuthorRelationListener
 {
-    public function __construct(private bool $enabled)
-    {
+    public function __construct(
+        private bool $enabled,
+    ) {
     }
 
     public function loadClassMetadata(LoadClassMetadataEventArgs $args): void
     {
         $metadata = $args->getClassMetadata();
 
-        if ($metadata->getName() !== Post::class || !isset($metadata->associationMappings['users'])) {
+        if ($metadata->getName() !== Post::class || ! isset($metadata->associationMappings['users'])) {
             return;
         }
 
-        if (!$this->enabled) {
+        if (! $this->enabled) {
             unset($metadata->associationMappings['users']);
         }
     }

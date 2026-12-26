@@ -8,7 +8,8 @@ use BytesCommerce\EasyBlog\Entity\Post;
 
 final readonly class PostEvent
 {
-    public function __construct(public Post $post)
-    {
+    public function __construct(
+        public Post $post,
+    ) {
     }
 }

@@ -7,6 +7,7 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
 use BytesCommerce\EasyBlog\Service\ContentSanitizer;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
@@ -15,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Webmozart\Assert\Assert;
 
 /**
  * @extends AbstractCrudController<Category>
@@ -26,7 +28,8 @@ class CategoryCrudController extends AbstractCrudController
     public function __construct(
         private readonly TranslatorInterface $translator,
         private readonly ContentSanitizer $contentSanitizer,
-    ) {}
+    ) {
+    }
 
     public static function getEntityFqcn(): string
     {
@@ -43,25 +46,17 @@ class CategoryCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Category::class, 'Expected a Category entity.');
         $this->sanitizeCategory($entityInstance);
         parent::persistEntity($entityManager, $entityInstance);
     }
 
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Category::class, 'Expected a Category entity.');
         $this->sanitizeCategory($entityInstance);
-        $entityInstance->setUpdatedAt(new \DateTimeImmutable());
+        $entityInstance->setUpdatedAt(new DateTimeImmutable());
         parent::updateEntity($entityManager, $entityInstance);
-    }
-
-    private function sanitizeCategory(object $entityInstance): void
-    {
-        if (!$entityInstance instanceof Category) {
-            return;
-        }
-
-        $entityInstance->setDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getDescription()));
-        $entityInstance->setBottomDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getBottomDescription()));
     }
 
     public function configureFields(string $pageName): iterable
@@ -120,5 +115,11 @@ class CategoryCrudController extends AbstractCrudController
             ->setDisabled()
             ->setColumns('col-sm-12 col-md-6')
             ->setHelp(self::trans('blog.help.access_counter'));
+    }
+
+    private function sanitizeCategory(Category $entityInstance): void
+    {
+        $entityInstance->setDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getDescription()));
+        $entityInstance->setBottomDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getBottomDescription()));
     }
 }

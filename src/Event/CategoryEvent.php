@@ -8,7 +8,8 @@ use BytesCommerce\EasyBlog\Entity\Category;
 
 final readonly class CategoryEvent
 {
-    public function __construct(public Category $category)
-    {
+    public function __construct(
+        public Category $category,
+    ) {
     }
 }

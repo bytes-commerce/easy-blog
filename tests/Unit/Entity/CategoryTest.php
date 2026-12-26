@@ -7,6 +7,7 @@ namespace BytesCommerce\EasyBlog\Tests\Unit\Entity;
 use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Entity\Post;
 use PHPUnit\Framework\TestCase;
+use Webmozart\Assert\InvalidArgumentException;
 
 final class CategoryTest extends TestCase
 {
@@ -16,8 +17,8 @@ final class CategoryTest extends TestCase
         $category->setName('Technology');
         $category->setSlug('technology');
 
-        $this->assertEquals('Technology', $category->getName());
-        $this->assertEquals('technology', $category->getSlug());
+        self::assertSame('Technology', $category->getName());
+        self::assertSame('technology', $category->getSlug());
     }
 
     public function testCategoryToString(): void
@@ -25,7 +26,7 @@ final class CategoryTest extends TestCase
         $category = new Category();
         $category->setName('Tech');
 
-        $this->assertEquals('Tech', (string) $category);
+        self::assertSame('Tech', (string) $category);
     }
 
     public function testCategoryDescription(): void
@@ -34,8 +35,8 @@ final class CategoryTest extends TestCase
         $category->setDescription('<p>This is a tech category</p>');
         $category->setBottomDescription('<p>More info at the bottom</p>');
 
-        $this->assertEquals('<p>This is a tech category</p>', $category->getDescription());
-        $this->assertEquals('<p>More info at the bottom</p>', $category->getBottomDescription());
+        self::assertSame('<p>This is a tech category</p>', $category->getDescription());
+        self::assertSame('<p>More info at the bottom</p>', $category->getBottomDescription());
     }
 
     public function testCategorySortOrder(): void
@@ -43,7 +44,7 @@ final class CategoryTest extends TestCase
         $category = new Category();
         $category->setSortOrder(5);
 
-        $this->assertEquals(5, $category->getSortOrder());
+        self::assertSame(5, $category->getSortOrder());
     }
 
     public function testCategoryAccessCounter(): void
@@ -51,7 +52,7 @@ final class CategoryTest extends TestCase
         $category = new Category();
         $category->setAccessCounter(250);
 
-        $this->assertEquals(250, $category->getAccessCounter());
+        self::assertSame(250, $category->getAccessCounter());
     }
 
     public function testCategorySeoData(): void
@@ -61,9 +62,37 @@ final class CategoryTest extends TestCase
         $category->setSeoDescription('Tech SEO Description');
         $category->setSeoKeywords('tech, technology, gadgets');
 
-        $this->assertEquals('Tech SEO Title', $category->getSeoTitle());
-        $this->assertEquals('Tech SEO Description', $category->getSeoDescription());
-        $this->assertEquals('tech, technology, gadgets', $category->getSeoKeywords());
+        self::assertSame('Tech SEO Title', $category->getSeoTitle());
+        self::assertSame('Tech SEO Description', $category->getSeoDescription());
+        self::assertSame('tech, technology, gadgets', $category->getSeoKeywords());
+    }
+
+    public function testRejectsInvalidValues(): void
+    {
+        $category = new Category();
+        try {
+            $category->setName('');
+            self::fail('empty name must fail');
+        } catch (InvalidArgumentException) {
+        }
+        try {
+            $category->setSlug('/leading');
+            self::fail('leading slash must fail');
+        } catch (InvalidArgumentException) {
+        }
+        try {
+            $category->setAccessCounter(-1);
+            self::fail('negative counter must fail');
+        } catch (InvalidArgumentException) {
+        }
+        try {
+            $category->addChild($category);
+            self::fail('self child must fail');
+        } catch (InvalidArgumentException) {
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $category->setParent($category);
     }
 
     public function testCategoryParentChildRelation(): void
@@ -78,9 +107,9 @@ final class CategoryTest extends TestCase
 
         $parent->addChild($child);
 
-        $this->assertSame($parent, $child->getParent());
-        $this->assertCount(1, $parent->getChildren());
-        $this->assertTrue($parent->getChildren()->contains($child));
+        self::assertSame($parent, $child->getParent());
+        self::assertCount(1, $parent->getChildren());
+        self::assertTrue($parent->getChildren()->contains($child));
     }
 
     public function testRemoveChild(): void
@@ -94,11 +123,11 @@ final class CategoryTest extends TestCase
         $child->setSlug('child-category');
 
         $parent->addChild($child);
-        $this->assertCount(1, $parent->getChildren());
+        self::assertCount(1, $parent->getChildren());
 
         $parent->removeChild($child);
-        $this->assertCount(0, $parent->getChildren());
-        $this->assertNull($child->getParent());
+        self::assertCount(0, $parent->getChildren());
+        self::assertNull($child->getParent());
     }
 
     public function testCategoryPostRelation(): void
@@ -114,8 +143,8 @@ final class CategoryTest extends TestCase
 
         $category->addPost($post);
 
-        $this->assertCount(1, $category->getPosts());
-        $this->assertTrue($category->getPosts()->contains($post));
+        self::assertCount(1, $category->getPosts());
+        self::assertTrue($category->getPosts()->contains($post));
     }
 
     public function testRemovePost(): void
@@ -130,9 +159,9 @@ final class CategoryTest extends TestCase
         $post->setContent('Content');
 
         $category->addPost($post);
-        $this->assertCount(1, $category->getPosts());
+        self::assertCount(1, $category->getPosts());
 
         $category->removePost($post);
-        $this->assertCount(0, $category->getPosts());
+        self::assertCount(0, $category->getPosts());
     }
 }

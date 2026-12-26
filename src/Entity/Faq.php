@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace BytesCommerce\EasyBlog\Entity;
 
 use BytesCommerce\EasyBlog\Repository\FaqRepository;
+use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Stringable;
+use Webmozart\Assert\Assert;
 
 #[ORM\Entity(repositoryClass: FaqRepository::class)]
 #[ORM\Table(name: 'bytes_commerce_blog_faq')]
-class Faq implements TimeAwareInterface
+class Faq implements TimeAwareInterface, Stringable
 {
     use TimeAwareTrait;
 
@@ -31,18 +34,18 @@ class Faq implements TimeAwareInterface
 
     public function __construct()
     {
-        $this->created_at = new \DateTimeImmutable();
-        $this->updated_at = new \DateTimeImmutable();
-    }
-
-    public function getId(): ?int
-    {
-        return $this->id;
+        $this->created_at = new DateTimeImmutable();
+        $this->updated_at = new DateTimeImmutable();
     }
 
     public function __toString(): string
     {
         return $this->question ?? self::class;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
     }
 
     public function getPost(): ?Post
@@ -64,6 +67,8 @@ class Faq implements TimeAwareInterface
 
     public function setQuestion(string $question): static
     {
+        Assert::stringNotEmpty($question, 'FAQ question must not be empty.');
+        Assert::maxLength($question, 255, 'FAQ question must not exceed 255 characters.');
         $this->question = $question;
 
         return $this;
@@ -76,6 +81,7 @@ class Faq implements TimeAwareInterface
 
     public function setAnswer(string $answer): static
     {
+        Assert::stringNotEmpty($answer, 'FAQ answer must not be empty.');
         $this->answer = $answer;
 
         return $this;

@@ -21,7 +21,7 @@ final class EasyBlogBundle extends Bundle
             $container->addCompilerPass(
                 DoctrineOrmMappingsPass::createAttributeMappingDriver(
                     ['BytesCommerce\EasyBlog\Entity'],
-                    [__DIR__ . '/Entity'],
+                    [__DIR__.'/Entity'],
                 ),
             );
         }

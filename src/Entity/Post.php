@@ -7,11 +7,13 @@ namespace BytesCommerce\EasyBlog\Entity;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Repository\PostRepository;
 use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Constraints;
+use Webmozart\Assert\Assert;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 #[ORM\Table(name: 'bytes_commerce_blog_post')]
@@ -29,8 +31,8 @@ class Post implements TimeAwareInterface
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
-    #[Assert\Length(max: 255)]
-    #[Assert\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
+    #[Constraints\Length(max: 255)]
+    #[Constraints\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
     private ?string $slug = null;
 
     #[ORM\Column(type: Types::TEXT)]
@@ -63,10 +65,12 @@ class Post implements TimeAwareInterface
     #[ORM\OneToMany(targetEntity: Faq::class, mappedBy: 'post', cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $faqs;
 
-    #[ORM\Column(type: 'integer', enumType: BlogStateEnum::class)]
+    #[ORM\Column(type: Types::INTEGER, enumType: BlogStateEnum::class)]
     private BlogStateEnum $status;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(type: Types::BOOLEAN, options: [
+        'default' => false,
+    ])]
     private bool $hideOnHomepage = false;
 
     /**
@@ -76,7 +80,7 @@ class Post implements TimeAwareInterface
     #[ORM\JoinTable(name: 'bytes_commerce_blog_post_user')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
-    private ?Collection $users = null;
+    private ?Collection $users;
 
     public function __construct()
     {
@@ -84,8 +88,8 @@ class Post implements TimeAwareInterface
         $this->faqs = new ArrayCollection();
         $this->users = new ArrayCollection();
         $this->status = BlogStateEnum::DRAFT;
-        $this->created_at = new \DateTimeImmutable();
-        $this->updated_at = new \DateTimeImmutable();
+        $this->created_at = new DateTimeImmutable();
+        $this->updated_at = new DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -100,6 +104,8 @@ class Post implements TimeAwareInterface
 
     public function setName(string $name): static
     {
+        Assert::stringNotEmpty($name, 'Post name must not be empty.');
+        Assert::maxLength($name, 255, 'Post name must not exceed 255 characters.');
         $this->name = $name;
 
         return $this;
@@ -112,6 +118,9 @@ class Post implements TimeAwareInterface
 
     public function setSlug(string $slug): static
     {
+        Assert::stringNotEmpty($slug, 'Post slug must not be empty.');
+        Assert::maxLength($slug, 255, 'Post slug must not exceed 255 characters.');
+        Assert::regex($slug, '/^(?!\/)/', 'Post slug must not start with a slash.');
         $this->slug = $slug;
 
         return $this;
@@ -139,7 +148,7 @@ class Post implements TimeAwareInterface
 
     public function addUser(AuthorAwareInterface $user): static
     {
-        if (!$this->getUsers()->contains($user)) {
+        if (! $this->getUsers()->contains($user)) {
             $this->getUsers()->add($user);
         }
 
@@ -173,7 +182,7 @@ class Post implements TimeAwareInterface
 
     public function addCategory(Category $category): static
     {
-        if (!$this->categories->contains($category)) {
+        if (! $this->categories->contains($category)) {
             $this->categories->add($category);
         }
 
@@ -194,6 +203,9 @@ class Post implements TimeAwareInterface
 
     public function setImage(?string $image): static
     {
+        if ($image !== null) {
+            Assert::maxLength($image, 255, 'Post image must not exceed 255 characters.');
+        }
         $this->image = $image;
 
         return $this;
@@ -230,6 +242,9 @@ class Post implements TimeAwareInterface
 
     public function setAccessCounter(?int $access_counter): static
     {
+        if ($access_counter !== null) {
+            Assert::greaterThanEq($access_counter, 0, 'Access counter must not be negative.');
+        }
         $this->access_counter = $access_counter;
 
         return $this;
@@ -245,7 +260,7 @@ class Post implements TimeAwareInterface
 
     public function addFaq(Faq $faq): static
     {
-        if (!$this->faqs->contains($faq)) {
+        if (! $this->faqs->contains($faq)) {
             $this->faqs->add($faq);
             $faq->setPost($this);
         }

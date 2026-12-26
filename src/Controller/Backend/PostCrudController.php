@@ -10,8 +10,12 @@ use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
 use BytesCommerce\EasyBlog\Service\ContentSanitizer;
 use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
 use BytesCommerce\EasyBlog\Service\PostImageStorage;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use DOMAttr;
 use DOMDocument;
+use DOMElement;
+use DOMNode;
 use DOMXPath;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -25,9 +29,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Webmozart\Assert\Assert;
 
 /**
  * @extends AbstractCrudController<Post>
@@ -43,7 +47,8 @@ class PostCrudController extends AbstractCrudController
         private readonly string $postPreviewRoute = 'website_blog_article',
         private readonly string $uploadDir = 'public/uploads/',
         private readonly string $imagePath = '/uploads/',
-    ) {}
+    ) {
+    }
 
     public static function getEntityFqcn(): string
     {
@@ -52,9 +57,7 @@ class PostCrudController extends AbstractCrudController
 
     public function createEntity(string $entityFqcn): object
     {
-        $post = new Post();
-
-        return $post;
+        return new Post();
     }
 
     public function configureCrud(Crud $crud): Crud
@@ -63,7 +66,9 @@ class PostCrudController extends AbstractCrudController
         $crud
             ->setEntityLabelInSingular(self::trans('blog.post.entity.singular'))
             ->setEntityLabelInPlural(self::trans('blog.post.entity.plural'))
-            ->setDefaultSort(['created_at' => 'DESC'])
+            ->setDefaultSort([
+                'created_at' => 'DESC',
+            ])
             ->setFormThemes(['@!EasyAdmin/crud/form_theme.html.twig', '@EasyBlog/form_theme_blog.html.twig']);
 
         return $crud;
@@ -152,17 +157,19 @@ class PostCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Post::class, 'Expected a Post entity.');
         $this->sanitizePost($entityInstance);
         parent::persistEntity($entityManager, $entityInstance);
     }
 
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        Assert::isInstanceOf($entityInstance, Post::class, 'Expected a Post entity.');
         $originalData = $entityManager->getUnitOfWork()->getOriginalEntityData($entityInstance);
         $oldImage = isset($originalData['image']) && is_string($originalData['image']) ? $originalData['image'] : null;
 
         $this->sanitizePost($entityInstance);
-        $entityInstance->setUpdatedAt(new \DateTimeImmutable());
+        $entityInstance->setUpdatedAt(new DateTimeImmutable());
         parent::updateEntity($entityManager, $entityInstance);
 
         if ($oldImage !== null && $oldImage !== $entityInstance->getImage()) {
@@ -170,12 +177,24 @@ class PostCrudController extends AbstractCrudController
         }
     }
 
-    private function sanitizePost(object $entityInstance): void
+    public function configureActions(Actions $actions): Actions
     {
-        if (!$entityInstance instanceof Post) {
-            return;
-        }
+        $actions = parent::configureActions($actions);
 
+        $viewPost = Action::new('viewPost', self::trans('blog.action.view_post'))
+            ->linkToRoute($this->postPreviewRoute, static fn (Post $entity): array => [
+                'slug' => $entity->getSlug(),
+            ])
+            ->displayIf(static fn (mixed $entity): bool => $entity instanceof Post && $entity->getId() !== null)
+            ->addCssClass('btn btn-success');
+        $actions->add(Crud::PAGE_EDIT, $viewPost);
+        $actions->add(Crud::PAGE_EDIT, Action::DELETE);
+
+        return $actions;
+    }
+
+    private function sanitizePost(Post $entityInstance): void
+    {
         $content = $entityInstance->getContent();
         if ($content !== null) {
             $entityInstance->setContent(
@@ -188,48 +207,51 @@ class PostCrudController extends AbstractCrudController
         $entityInstance->setCredits($this->contentSanitizer->sanitizeNullable($entityInstance->getCredits()));
     }
 
-    public function configureActions(Actions $actions): Actions
-    {
-        $actions = parent::configureActions($actions);
-
-        $viewPost = Action::new('viewPost', self::trans('blog.action.view_post'))
-            ->linkToRoute($this->postPreviewRoute, fn (Post $entity) => ['slug' => $entity->getSlug()])
-            ->displayIf(fn ($entity) => $entity->getId() !== null)
-            ->addCssClass('btn btn-success');
-        $actions->add(Crud::PAGE_EDIT, $viewPost);
-        $actions->add(Crud::PAGE_EDIT, Action::DELETE);
-
-        return $actions;
-    }
-
     private function wrapCodeBlockContainersInPre(string $html): string
     {
         libxml_use_internal_errors(true);
         $dom = new DOMDocument();
-        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
 
         $xpath = new DOMXPath($dom);
         $containers = $xpath->query("//div[contains(@class, 'ql-code-block-container')]");
 
-        foreach ($containers as $container) {
-            $pre = $dom->createElement('pre');
-            $pre->setAttribute('spellcheck', 'false');
+        if ($containers !== false) {
+            foreach ($containers as $container) {
+                if (! $container instanceof DOMElement) {
+                    continue;
+                }
+                $pre = $dom->createElement('pre');
+                $pre->setAttribute('spellcheck', 'false');
 
-            foreach ($container->attributes as $attr) {
-                $pre->setAttribute($attr->nodeName, $attr->nodeValue);
+                foreach ($container->attributes as $attr) {
+                    if (! $attr instanceof DOMAttr) {
+                        continue;
+                    }
+                    $pre->setAttribute($attr->nodeName, $attr->nodeValue ?? '');
+                }
+
+                while ($container->firstChild instanceof DOMNode) {
+                    $pre->appendChild($container->firstChild);
+                }
+
+                $parent = $container->parentNode;
+                if ($parent instanceof DOMNode) {
+                    $parent->replaceChild($pre, $container);
+                }
             }
-
-            while ($container->firstChild) {
-                $pre->appendChild($container->firstChild);
-            }
-
-            $container->parentNode->replaceChild($pre, $container);
         }
 
         $body = $dom->getElementsByTagName('body')->item(0);
         $innerHTML = '';
+        if (! $body instanceof DOMElement) {
+            return $innerHTML;
+        }
         foreach ($body->childNodes as $child) {
-            $innerHTML .= $dom->saveHTML($child);
+            $html = $dom->saveHTML($child);
+            if ($html !== false) {
+                $innerHTML .= $html;
+            }
         }
 
         return str_replace('<p><br></p>', '', $innerHTML);

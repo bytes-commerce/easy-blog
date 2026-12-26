@@ -7,6 +7,7 @@ namespace BytesCommerce\EasyBlog\Tests\Unit\Service;
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 final class HtmlHeadingSanitizerTest extends TestCase
 {
@@ -39,7 +40,7 @@ final class HtmlHeadingSanitizerTest extends TestCase
         $post->setContent('<h1>Altbestand</h1><p>Inhalt</p>');
         self::assertSame('<h2>Altbestand</h2><p>Inhalt</p>', $post->getContent());
 
-        $ref = new \ReflectionProperty(Post::class, 'content');
+        $ref = new ReflectionProperty(Post::class, 'content');
         $ref->setValue($post, '<h1>Aus Datenbank</h1><p>Altbestand</p>');
 
         self::assertSame('<h2>Aus Datenbank</h2><p>Altbestand</p>', $post->getContent());

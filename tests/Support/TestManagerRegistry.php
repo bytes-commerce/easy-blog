@@ -9,14 +9,19 @@ use Doctrine\Persistence\AbstractManagerRegistry;
 
 final class TestManagerRegistry extends AbstractManagerRegistry
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
-    {
-        parent::__construct('ORM', ['default' => 'connection'], ['default' => 'manager'], 'default', 'default');
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+    ) {
+        parent::__construct('ORM', [
+            'default' => 'connection',
+        ], [
+            'default' => 'manager',
+        ], 'default', 'default');
     }
 
     protected function getService(string $name): object
     {
-        if ('connection' === $name) {
+        if ($name === 'connection') {
             return $this->entityManager->getConnection();
         }
 

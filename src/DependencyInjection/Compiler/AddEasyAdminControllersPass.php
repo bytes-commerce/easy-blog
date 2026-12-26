@@ -7,8 +7,8 @@ namespace BytesCommerce\EasyBlog\DependencyInjection\Compiler;
 use BytesCommerce\EasyBlog\Controller\Backend\CategoryCrudController;
 use BytesCommerce\EasyBlog\Controller\Backend\FaqCrudController;
 use BytesCommerce\EasyBlog\Controller\Backend\PostCrudController;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class AddEasyAdminControllersPass implements CompilerPassInterface
 {

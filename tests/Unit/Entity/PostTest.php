@@ -10,6 +10,8 @@ use BytesCommerce\EasyBlog\Entity\Faq;
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use Webmozart\Assert\InvalidArgumentException;
 
 final class PostTest extends TestCase
 {
@@ -20,26 +22,26 @@ final class PostTest extends TestCase
         $post->setSlug('test-post');
         $post->setContent('<p>Test content</p>');
 
-        $this->assertEquals('Test Post', $post->getName());
-        $this->assertEquals('test-post', $post->getSlug());
-        $this->assertEquals('<p>Test content</p>', $post->getContent());
-        $this->assertEquals(BlogStateEnum::DRAFT, $post->getStatus());
+        self::assertSame('Test Post', $post->getName());
+        self::assertSame('test-post', $post->getSlug());
+        self::assertSame('<p>Test content</p>', $post->getContent());
+        self::assertSame(BlogStateEnum::DRAFT, $post->getStatus());
     }
 
     public function testPostStatus(): void
     {
         $post = new Post();
-        $this->assertEquals(BlogStateEnum::DRAFT, $post->getStatus());
+        self::assertSame(BlogStateEnum::DRAFT, $post->getStatus());
 
         $post->setStatus(BlogStateEnum::PUBLISHED);
-        $this->assertEquals(BlogStateEnum::PUBLISHED, $post->getStatus());
+        self::assertSame(BlogStateEnum::PUBLISHED, $post->getStatus());
     }
 
     public function testUsersRelationWorksWhenUninitialized(): void
     {
-        $reflection = new \ReflectionClass(Post::class);
+        $reflection = new ReflectionClass(Post::class);
         $post = $reflection->newInstanceWithoutConstructor();
-        $user = $this->createStub(AuthorAwareInterface::class);
+        $user = self::createStub(AuthorAwareInterface::class);
 
         self::assertCount(0, $post->getUsers());
 
@@ -52,7 +54,7 @@ final class PostTest extends TestCase
     }
 
     public function testPostCategoryRelation(): void
-        {
+    {
         $post = new Post();
         $category = new Category();
         $category->setName('Tech');
@@ -60,8 +62,8 @@ final class PostTest extends TestCase
 
         $post->addCategory($category);
 
-        $this->assertCount(1, $post->getCategories());
-        $this->assertTrue($post->getCategories()->contains($category));
+        self::assertCount(1, $post->getCategories());
+        self::assertTrue($post->getCategories()->contains($category));
     }
 
     public function testPostFaqRelation(): void
@@ -73,9 +75,9 @@ final class PostTest extends TestCase
 
         $post->addFaq($faq);
 
-        $this->assertCount(1, $post->getFaqs());
-        $this->assertTrue($post->getFaqs()->contains($faq));
-        $this->assertSame($post, $faq->getPost());
+        self::assertCount(1, $post->getFaqs());
+        self::assertTrue($post->getFaqs()->contains($faq));
+        self::assertSame($post, $faq->getPost());
     }
 
     public function testPostSeoData(): void
@@ -85,9 +87,9 @@ final class PostTest extends TestCase
         $post->setSeoDescription('SEO Description');
         $post->setSeoKeywords('keyword1, keyword2');
 
-        $this->assertEquals('SEO Title', $post->getSeoTitle());
-        $this->assertEquals('SEO Description', $post->getSeoDescription());
-        $this->assertEquals('keyword1, keyword2', $post->getSeoKeywords());
+        self::assertSame('SEO Title', $post->getSeoTitle());
+        self::assertSame('SEO Description', $post->getSeoDescription());
+        self::assertSame('keyword1, keyword2', $post->getSeoKeywords());
     }
 
     public function testPostImage(): void
@@ -96,8 +98,39 @@ final class PostTest extends TestCase
         $post->setImage('blog/post-image.jpg');
         $post->setCredits('<a href="https://example.com">Image Source</a>');
 
-        $this->assertEquals('blog/post-image.jpg', $post->getImage());
-        $this->assertEquals('<a href="https://example.com">Image Source</a>', $post->getCredits());
+        self::assertSame('blog/post-image.jpg', $post->getImage());
+        self::assertSame('<a href="https://example.com">Image Source</a>', $post->getCredits());
+    }
+
+    public function testRejectsInvalidPostValues(): void
+    {
+        $post = new Post();
+        try {
+            $post->setName('');
+            self::fail('empty name must fail');
+        } catch (InvalidArgumentException) {
+        }
+        try {
+            $post->setSlug('/leading');
+            self::fail('leading slash must fail');
+        } catch (InvalidArgumentException) {
+        }
+        try {
+            $post->setAccessCounter(-1);
+            self::fail('negative counter must fail');
+        } catch (InvalidArgumentException) {
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $post->setImage(str_repeat('a', 256));
+    }
+
+    public function testHideOnHomepage(): void
+    {
+        $post = new Post();
+        self::assertFalse($post->isHideOnHomepage());
+        $post->setHideOnHomepage(true);
+        self::assertTrue($post->isHideOnHomepage());
     }
 
     public function testPostExcerpt(): void
@@ -105,7 +138,7 @@ final class PostTest extends TestCase
         $post = new Post();
         $post->setExcerpt('This is a short excerpt of the post.');
 
-        $this->assertEquals('This is a short excerpt of the post.', $post->getExcerpt());
+        self::assertSame('This is a short excerpt of the post.', $post->getExcerpt());
     }
 
     public function testPostAccessCounter(): void
@@ -113,7 +146,7 @@ final class PostTest extends TestCase
         $post = new Post();
         $post->setAccessCounter(100);
 
-        $this->assertEquals(100, $post->getAccessCounter());
+        self::assertSame(100, $post->getAccessCounter());
     }
 
     public function testRemoveCategory(): void
@@ -124,10 +157,10 @@ final class PostTest extends TestCase
         $category->setSlug('tech');
 
         $post->addCategory($category);
-        $this->assertCount(1, $post->getCategories());
+        self::assertCount(1, $post->getCategories());
 
         $post->removeCategory($category);
-        $this->assertCount(0, $post->getCategories());
+        self::assertCount(0, $post->getCategories());
     }
 
     public function testRemoveFaq(): void
@@ -138,11 +171,11 @@ final class PostTest extends TestCase
         $faq->setAnswer('This is a test FAQ.');
 
         $post->addFaq($faq);
-        $this->assertCount(1, $post->getFaqs());
-        $this->assertSame($post, $faq->getPost());
+        self::assertCount(1, $post->getFaqs());
+        self::assertSame($post, $faq->getPost());
 
         $post->removeFaq($faq);
-        $this->assertCount(0, $post->getFaqs());
-        $this->assertNull($faq->getPost());
+        self::assertCount(0, $post->getFaqs());
+        self::assertNull($faq->getPost());
     }
 }

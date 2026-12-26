@@ -9,6 +9,7 @@ use Doctrine\Persistence\ObjectRepository;
 
 /**
  * @template T of object
+ *
  * @extends ObjectRepository<T>
  */
 interface AbstractServiceRepositoryInterface extends ObjectRepository

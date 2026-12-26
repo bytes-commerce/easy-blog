@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace BytesCommerce\EasyBlog\Tests\Unit\Service;
 
 use BytesCommerce\EasyBlog\Service\PostImageStorage;
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 final class PostImageStorageTest extends TestCase
 {
@@ -13,8 +17,8 @@ final class PostImageStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->projectDir = sys_get_temp_dir() . '/easy-blog-storage-' . bin2hex(random_bytes(6));
-        mkdir($this->projectDir . '/public/uploads', 0777, true);
+        $this->projectDir = sys_get_temp_dir().'/easy-blog-storage-'.bin2hex(random_bytes(6));
+        mkdir($this->projectDir.'/public/uploads', 0777, true);
     }
 
     protected function tearDown(): void
@@ -24,7 +28,7 @@ final class PostImageStorageTest extends TestCase
 
     public function testDeletesImageInsideUploadDir(): void
     {
-        $file = $this->projectDir . '/public/uploads/image.jpg';
+        $file = $this->projectDir.'/public/uploads/image.jpg';
         file_put_contents($file, 'image');
 
         $storage = new PostImageStorage($this->projectDir, 'public/uploads/');
@@ -35,7 +39,7 @@ final class PostImageStorageTest extends TestCase
 
     public function testDoesNotDeleteOutsideUploadDir(): void
     {
-        $outside = $this->projectDir . '/outside.jpg';
+        $outside = $this->projectDir.'/outside.jpg';
         file_put_contents($outside, 'outside');
 
         $storage = new PostImageStorage($this->projectDir, 'public/uploads/');
@@ -51,22 +55,24 @@ final class PostImageStorageTest extends TestCase
         $storage->delete('');
         $storage->delete('missing.jpg');
 
-        self::assertDirectoryExists($this->projectDir . '/public/uploads');
+        self::assertDirectoryExists($this->projectDir.'/public/uploads');
     }
 
     private function removeDirectory(string $directory): void
     {
-        if (!is_dir($directory)) {
+        if (! is_dir($directory)) {
             return;
         }
 
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
         );
 
         foreach ($items as $item) {
-            $item instanceof \SplFileInfo;
+            if (! $item instanceof SplFileInfo) {
+                continue;
+            }
             if ($item->isDir()) {
                 rmdir($item->getPathname());
             } else {

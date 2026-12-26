@@ -17,8 +17,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class LifecycleListener
 {
-    public function __construct(private EventDispatcherInterface $eventDispatcher)
-    {
+    public function __construct(
+        private EventDispatcherInterface $eventDispatcher,
+    ) {
     }
 
     /**

@@ -8,7 +8,8 @@ use BytesCommerce\EasyBlog\Entity\Faq;
 
 final readonly class FaqEvent
 {
-    public function __construct(public Faq $faq)
-    {
+    public function __construct(
+        public Faq $faq,
+    ) {
     }
 }

@@ -14,57 +14,98 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    ci:
+    validate:
         runs-on: ubuntu-latest
-
-        strategy:
-            fail-fast: false
-            matrix:
-                php: ['8.3', '8.4']
-                symfony: ['7.0', '8.0']
-
-        env:
-            SYMFONY_VERSION: ${{ matrix.symfony }}
-
         steps:
-            - name: Checkout
-              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-            - name: Setup PHP
-              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
-              with:
-                  php-version: ${{ matrix.php }}
-                  extensions: mbstring, xml, dom, zip, intl
-                  coverage: none
-
-            - name: Install Composer dependencies
-              run: composer update --prefer-dist --no-interaction
-
-            - name: Validate Composer JSON
-              run: composer validate --strict --no-check-publish
-
-            - name: Check Coding Standards
-              run: composer run-script analyse
-
-            - name: Run PHPUnit Tests
-              run: composer run-script test
-
-    quality:
-        runs-on: ubuntu-latest
-
-        steps:
-            - name: Checkout
-              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-            - name: Setup PHP
-              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
               with:
                   php-version: '8.4'
-                  extensions: mbstring, xml, dom, zip, intl
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
                   coverage: none
+            - run: composer validate --strict --no-check-publish
 
-            - name: Install Composer dependencies
-              run: composer install --prefer-dist --no-interaction
+    tests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
+                  coverage: none
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-easy-blog-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-easy-blog-
+            - run: composer update --prefer-dist --no-interaction --no-progress
+            - run: composer run-script test
 
-            - name: PHPStan Static Analysis
-              run: ./vendor/bin/phpstan analyse src/ --level=6 --no-progress
+    phpstan:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
+                  coverage: none
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-easy-blog-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-easy-blog-
+            - run: composer update --prefer-dist --no-interaction --no-progress
+            - run: composer run-script phpstan
+
+    ecs:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
+                  coverage: none
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-easy-blog-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-easy-blog-
+            - run: composer update --prefer-dist --no-interaction --no-progress
+            - run: composer run-script ecs
+
+    rector:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
+                  coverage: none
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-easy-blog-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-easy-blog-
+            - run: composer update --prefer-dist --no-interaction --no-progress
+            - run: composer run-script rector:dry
+
+    coverage:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, xml, dom, zip, intl, pdo_sqlite
+                  coverage: xdebug
+            - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-easy-blog-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-easy-blog-
+            - run: composer update --prefer-dist --no-interaction --no-progress
+            - run: composer run-script coverage

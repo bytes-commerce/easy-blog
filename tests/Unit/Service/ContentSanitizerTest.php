@@ -15,8 +15,8 @@ final class ContentSanitizerTest extends TestCase
 
         $result = $sanitizer->sanitize(
             '<h2>Title</h2><p onclick="alert(1)">Text <a href="javascript:alert(1)">bad</a> '
-            . '<a href="https://example.com" target="_blank">good</a></p><script>alert(1)</script>'
-            . '<img src="https://example.com/x.png" alt="x" onerror="alert(1)">',
+            .'<a href="https://example.com" target="_blank">good</a></p><script>alert(1)</script>'
+            .'<img src="https://example.com/x.png" alt="x" onerror="alert(1)">',
         );
 
         self::assertStringNotContainsString('<script', $result);

@@ -11,8 +11,9 @@ use Doctrine\Persistence\ObjectManager;
 
 final readonly class PostImageCleanupListener
 {
-    public function __construct(private PostImageStorage $imageStorage)
-    {
+    public function __construct(
+        private PostImageStorage $imageStorage,
+    ) {
     }
 
     /**
@@ -22,7 +23,7 @@ final readonly class PostImageCleanupListener
     {
         $object = $args->getObject();
 
-        if (!$object instanceof Post) {
+        if (! $object instanceof Post) {
             return;
         }
 

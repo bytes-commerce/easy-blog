@@ -1,11 +1,12 @@
 parameters:
-    level: 6
+    level: max
     paths:
         - src
-    excludePaths:
-        - src/DependencyInjection
+        - tests
+    treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false
+    parallel:
+        maximumNumberOfProcesses: 8
     ignoreErrors:
-        - '#Call to an undefined method Symfony\\Component\\Config\\Definition\\Builder\\TreeBuilder::getRootNode\(\)#'
-        - '#Parameter \#1 \$entity of method BytesCommerce\\EasyBlog\\Repository\\AbstractServiceRepository::add\(\) expects object, mixed given#'
-        - '#Property BytesCommerce\\EasyBlog\\Entity\\.*::\$id \(int\|null\) is never assigned int so it can be removed from the property type#'
+        - '#Property BytesCommerce\\EasyBlog\\Entity\\[A-Za-z]+::\$id \(int\|null\) is never assigned int so it can be removed from the property type#'
+        - '#Property BytesCommerce\\EasyBlog\\Entity\\Post::\$users .* is never assigned null so it can be removed from the property type#'

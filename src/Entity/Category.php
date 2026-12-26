@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace BytesCommerce\EasyBlog\Entity;
 
 use BytesCommerce\EasyBlog\Repository\CategoryRepository;
+use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Validator\Constraints as Assert;
+use Stringable;
+use Symfony\Component\Validator\Constraints;
+use Webmozart\Assert\Assert;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\Table(name: 'bytes_commerce_blog_category')]
-class Category implements TimeAwareInterface
+class Category implements TimeAwareInterface, Stringable
 {
     use TimeAwareTrait;
     use SeoDataTrait;
@@ -27,8 +30,8 @@ class Category implements TimeAwareInterface
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
-    #[Assert\Length(max: 255)]
-    #[Assert\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
+    #[Constraints\Length(max: 255)]
+    #[Constraints\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
     private ?string $slug = null;
 
     /**
@@ -62,8 +65,13 @@ class Category implements TimeAwareInterface
     {
         $this->posts = new ArrayCollection();
         $this->children = new ArrayCollection();
-        $this->created_at = new \DateTimeImmutable();
-        $this->updated_at = new \DateTimeImmutable();
+        $this->created_at = new DateTimeImmutable();
+        $this->updated_at = new DateTimeImmutable();
+    }
+
+    public function __toString(): string
+    {
+        return (string) $this->getName();
     }
 
     public function getId(): ?int
@@ -78,6 +86,7 @@ class Category implements TimeAwareInterface
 
     public function setName(string $name): static
     {
+        Assert::stringNotEmpty($name, 'Category name must not be empty.');
         $this->name = $name;
 
         return $this;
@@ -90,6 +99,9 @@ class Category implements TimeAwareInterface
 
     public function setSlug(string $slug): static
     {
+        Assert::stringNotEmpty($slug, 'Category slug must not be empty.');
+        Assert::maxLength($slug, 255, 'Category slug must not exceed 255 characters.');
+        Assert::regex($slug, '/^(?!\/)/', 'Category slug must not start with a slash.');
         $this->slug = $slug;
 
         return $this;
@@ -105,7 +117,7 @@ class Category implements TimeAwareInterface
 
     public function addPost(Post $post): static
     {
-        if (!$this->posts->contains($post)) {
+        if (! $this->posts->contains($post)) {
             $this->posts->add($post);
             $post->addCategory($this);
         }
@@ -153,6 +165,9 @@ class Category implements TimeAwareInterface
 
     public function setParent(?self $parent): static
     {
+        if ($parent instanceof self) {
+            Assert::true($parent !== $this, 'Category cannot be its own parent.');
+        }
         $this->parent = $parent;
 
         return $this;
@@ -168,7 +183,8 @@ class Category implements TimeAwareInterface
 
     public function addChild(self $child): static
     {
-        if (!$this->children->contains($child)) {
+        Assert::true($child !== $this, 'Category cannot be its own child.');
+        if (! $this->children->contains($child)) {
             $this->children->add($child);
             $child->setParent($this);
         }
@@ -199,11 +215,6 @@ class Category implements TimeAwareInterface
         return $this;
     }
 
-    public function __toString(): string
-    {
-        return (string) $this->getName();
-    }
-
     public function getAccessCounter(): ?int
     {
         return $this->access_counter;
@@ -211,6 +222,9 @@ class Category implements TimeAwareInterface
 
     public function setAccessCounter(?int $access_counter): static
     {
+        if ($access_counter !== null) {
+            Assert::greaterThanEq($access_counter, 0, 'Access counter must not be negative.');
+        }
         $this->access_counter = $access_counter;
 
         return $this;

@@ -8,33 +8,44 @@
     "authors": [
         {
             "name": "Maximilian Graf Schimmelmann",
-            "email": "office@bytes-commerce.de"
+            "email": "office@bytes-commerce.de",
+            "homepage": "https://www.bytes-commerce.de"
         }
     ],
     "require": {
-        "php": ">=8.3",
-        "symfony/dependency-injection": "^7.0|^8.0",
-        "symfony/http-kernel": "^7.0|^8.0",
-        "symfony/config": "^7.0|^8.0",
-        "doctrine/orm": "^3.8",
         "doctrine/doctrine-bundle": "^2.11|^3.0",
         "doctrine/doctrine-migrations-bundle": "^3.3|^4.0",
+        "doctrine/orm": "^3.8",
         "easycorp/easyadmin-bundle": "^4.0|^5.0",
-        "vich/uploader-bundle": "^2.0|^3.0",
-        "symfony/twig-bundle": "^7.0|^8.0",
-        "symfony/validator": "^7.0|^8.0",
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "php": "^8.4",
+        "symfony/cache": "^7.0|^8.0",
+        "symfony/config": "^7.0|^8.0",
+        "symfony/dependency-injection": "^7.0|^8.0",
         "symfony/framework-bundle": "^7.0|^8.0",
         "symfony/html-sanitizer": "^7.0|^8.0",
+        "symfony/http-kernel": "^7.0|^8.0",
         "symfony/runtime": "^7.0|^8.0",
-        "symfony/cache": "^7.0|^8.0",
+        "symfony/twig-bundle": "^7.0|^8.0",
+        "symfony/validator": "^7.0|^8.0",
         "twig/twig": "^3.0",
-        "webmozart/assert": "^1.11|^2.1.6"
+        "vich/uploader-bundle": "^2.0|^3.0",
+        "webmozart/assert": "^2.6"
     },
     "require-dev": {
-        "phpunit/phpunit": "^12.2|^13.5",
-        "symfony/phpunit-bridge": "^7.0|^8.0",
+        "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.4",
-        "symfony/var-dumper": "^7.0|^8.0"
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpstan/phpstan-webmozart-assert": "^2.0",
+        "phpunit/phpunit": "^13.5",
+        "rector/rector": "^2.9",
+        "symfony/phpunit-bridge": "^7.0|^8.0",
+        "symfony/var-dumper": "^7.0|^8.0",
+        "symfony/yaml": "^7.0|^8.0",
+        "symplify/easy-coding-standard": "^13.3"
     },
     "autoload": {
         "psr-4": {
@@ -48,6 +59,7 @@
     },
     "config": {
         "allow-plugins": {
+            "phpstan/extension-installer": true,
             "symfony/flex": true,
             "symfony/runtime": true
         },
@@ -60,11 +72,36 @@
         }
     },
     "scripts": {
-        "test": [
-            "@php vendor/bin/phpunit"
+        "test": "@php vendor/bin/phpunit",
+        "test:coverage": [
+            "@php -r \"is_dir('build') || mkdir('build', 0777, true);\"",
+            "@php -d xdebug.mode=coverage vendor/bin/phpunit --coverage-clover build/coverage.xml"
         ],
-        "analyse": [
-            "@php vendor/bin/phpstan analyse src/ --level=6"
-        ]
-    }
+        "phpstan": "@php vendor/bin/phpstan analyse --no-progress",
+        "ecs": "@php vendor/bin/ecs check src tests --no-progress-bar",
+        "ecs:fix": "@php vendor/bin/ecs check src tests --fix --no-progress-bar",
+        "rector:dry": "@php vendor/bin/rector process src tests --dry-run --no-progress-bar",
+        "rector:fix": "@php vendor/bin/rector process src tests --no-progress-bar",
+        "qa": [
+            "@validate-composer",
+            "@phpstan",
+            "@ecs",
+            "@rector:dry",
+            "@test",
+            "@coverage"
+        ],
+        "coverage": [
+            "@test:coverage",
+            "@php tools/check-coverage.php build/coverage.xml 95 90"
+        ],
+        "validate-composer": "composer validate --strict --no-check-publish"
+    },
+    "keywords": [
+        "symfony",
+        "bundle",
+        "blog",
+        "easyadmin",
+        "php84"
+    ],
+    "homepage": "https://www.bytes-commerce.de"
 }

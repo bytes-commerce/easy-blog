@@ -13,7 +13,9 @@ use Webmozart\Assert\Assert;
 
 /**
  * @template T of object
+ *
  * @extends ServiceEntityRepository<T>
+ *
  * @implements AbstractServiceRepositoryInterface<T>
  */
 abstract class AbstractServiceRepository extends ServiceEntityRepository implements AbstractServiceRepositoryInterface
@@ -46,7 +48,7 @@ abstract class AbstractServiceRepository extends ServiceEntityRepository impleme
     private function processTimings(TimeAwareInterface $entity): void
     {
         $time = new DateTimeImmutable();
-        if ($entity->getCreatedAt() === null) {
+        if (! $entity->getCreatedAt() instanceof DateTimeImmutable) {
             $entity->setCreatedAt($time);
         }
         $entity->setUpdatedAt($time);

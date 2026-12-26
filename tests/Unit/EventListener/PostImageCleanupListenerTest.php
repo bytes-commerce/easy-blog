@@ -9,7 +9,11 @@ use BytesCommerce\EasyBlog\EventListener\PostImageCleanupListener;
 use BytesCommerce\EasyBlog\Service\PostImageStorage;
 use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Doctrine\Persistence\ObjectManager;
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 final class PostImageCleanupListenerTest extends TestCase
 {
@@ -17,19 +21,21 @@ final class PostImageCleanupListenerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->projectDir = sys_get_temp_dir() . '/easy-blog-listener-' . bin2hex(random_bytes(6));
-        mkdir($this->projectDir . '/public/uploads', 0777, true);
+        $this->projectDir = sys_get_temp_dir().'/easy-blog-listener-'.bin2hex(random_bytes(6));
+        mkdir($this->projectDir.'/public/uploads', 0777, true);
     }
 
     protected function tearDown(): void
     {
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($this->projectDir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->projectDir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
         );
 
         foreach ($items as $item) {
-            $item instanceof \SplFileInfo;
+            if (! $item instanceof SplFileInfo) {
+                continue;
+            }
             if ($item->isDir()) {
                 rmdir($item->getPathname());
             } else {
@@ -42,14 +48,14 @@ final class PostImageCleanupListenerTest extends TestCase
 
     public function testDeletesImageOnPostRemove(): void
     {
-        $file = $this->projectDir . '/public/uploads/post.jpg';
+        $file = $this->projectDir.'/public/uploads/post.jpg';
         file_put_contents($file, 'image');
 
         $post = new Post();
         $post->setImage('post.jpg');
 
         $listener = new PostImageCleanupListener(new PostImageStorage($this->projectDir, 'public/uploads/'));
-        $listener->postRemove(new LifecycleEventArgs($post, $this->createStub(ObjectManager::class)));
+        $listener->postRemove(new LifecycleEventArgs($post, self::createStub(ObjectManager::class)));
 
         self::assertFileDoesNotExist($file);
     }

@@ -10,8 +10,9 @@ use Twig\TwigFilter;
 
 final class EasyBlogHtmlExtension extends AbstractExtension
 {
-    public function __construct(private readonly ContentSanitizer $sanitizer)
-    {
+    public function __construct(
+        private readonly ContentSanitizer $sanitizer,
+    ) {
     }
 
     /**
@@ -20,7 +21,9 @@ final class EasyBlogHtmlExtension extends AbstractExtension
     public function getFilters(): array
     {
         return [
-            new TwigFilter('easy_blog_html', $this->sanitize(...), ['is_safe' => ['html']]),
+            new TwigFilter('easy_blog_html', $this->sanitize(...), [
+                'is_safe' => ['html'],
+            ]),
         ];
     }
 

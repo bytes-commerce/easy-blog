@@ -10,18 +10,16 @@ use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\Persistence\ManagerRegistry;
+use Webmozart\Assert\Assert;
 
 /**
  * @extends AbstractServiceRepository<Post>
  */
 final class PostRepository extends AbstractServiceRepository implements PostRepositoryInterface
 {
-    public function __construct(ManagerRegistry $registry)
-    {
-        parent::__construct($registry, Post::class);
-    }
-
-    /** @var list<string> */
+    /**
+     * @var list<string>
+     */
     private const array SIMILARITY_STOPWORDS = [
         'aber', 'alle', 'allen', 'aller', 'alles', 'also', 'andere', 'anderen', 'auch', 'beim', 'bereits',
         'damit', 'dann', 'dass', 'diese', 'diesem', 'diesen', 'dieser', 'dieses', 'doch', 'durch', 'eine',
@@ -34,6 +32,11 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
         'will', 'with', 'would', 'your',
     ];
 
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Post::class);
+    }
+
     /**
      * @return Collection<int, non-empty-list<Post>>
      */
@@ -44,7 +47,7 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
             ->where('c.id = :category')
             ->setParameter('category', $category->getId());
 
-        if (!$mitEntwuerfen) {
+        if (! $mitEntwuerfen) {
             $query->andWhere('p.status = :status')
                 ->setParameter('status', BlogStateEnum::PUBLISHED);
         }
@@ -62,7 +65,9 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
      */
     public function findRelatedPosts(Post $post, int $limit = 2, bool $mitEntwuerfen = false): array
     {
-        if (null === $post->getId()) {
+        Assert::positiveInteger($limit, 'Related posts limit must be positive.');
+
+        if ($post->getId() === null) {
             return [];
         }
 
@@ -72,7 +77,7 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
             ->setParameter('currentId', $post->getId())
             ->orderBy('p.created_at', 'DESC');
 
-        if (!$mitEntwuerfen) {
+        if (! $mitEntwuerfen) {
             $query->andWhere('p.status = :status')
                 ->setParameter('status', BlogStateEnum::PUBLISHED);
         }
@@ -97,7 +102,7 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
             $scores[spl_object_id($candidate)] = $this->similarity($currentTokens, $this->weightedTokens($candidate));
         }
 
-        usort($candidates, function (Post $a, Post $b) use ($scores): int {
+        usort($candidates, static function (Post $a, Post $b) use ($scores): int {
             $scoreComparison = $scores[spl_object_id($b)] <=> $scores[spl_object_id($a)];
             if ($scoreComparison !== 0) {
                 return $scoreComparison;
@@ -114,11 +119,13 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
      */
     public function findRandomFromLatest(int $limit = 5, array $excludeIds = [], bool $mitEntwuerfen = false): ?Post
     {
+        Assert::positiveInteger($limit, 'Random posts limit must be positive.');
+        Assert::allPositiveInteger($excludeIds, 'Excluded post ids must be positive integers.');
         $query = $this->createQueryBuilder('p')
             ->orderBy('p.created_at', 'DESC')
             ->setMaxResults(max(1, $limit));
 
-        if (!$mitEntwuerfen) {
+        if (! $mitEntwuerfen) {
             $query->andWhere('p.status = :status')
                 ->setParameter('status', BlogStateEnum::PUBLISHED);
         }
@@ -158,6 +165,7 @@ final class PostRepository extends AbstractServiceRepository implements PostRepo
      */
     private function addTokens(array &$tokens, ?string $text, int $weight): void
     {
+        Assert::positiveInteger($weight, 'Token weight must be positive.');
         if ($text === null || trim($text) === '') {
             return;
         }
