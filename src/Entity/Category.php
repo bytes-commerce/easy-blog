@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\Table(name: 'bytes_commerce_blog_category')]
@@ -26,6 +27,8 @@ class Category implements TimeAwareInterface
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
     private ?string $slug = null;
 
     /**

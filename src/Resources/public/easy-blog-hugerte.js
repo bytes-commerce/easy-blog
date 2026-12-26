@@ -47,6 +47,10 @@ function initEditor(textarea) {
         statusbar: false,
         plugins: 'link lists',
         toolbar,
+        xss_sanitization: true,
+        allow_script_urls: false,
+        allow_unsafe_link_target: false,
+        link_default_protocol: 'https',
         content_style: 'body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.6; }',
         setup: (editor) => {
             editors.set(textarea, editor);

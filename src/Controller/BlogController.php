@@ -8,6 +8,7 @@ use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Repository\CategoryRepositoryInterface;
 use BytesCommerce\EasyBlog\Repository\PostRepositoryInterface;
+use BytesCommerce\EasyBlog\Service\ContentSanitizer;
 use DOMDocument;
 use DOMXPath;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +26,7 @@ class BlogController extends AbstractController
         private readonly PostRepositoryInterface $postRepository,
         private readonly CategoryRepositoryInterface $categoryRepository,
         private readonly CacheInterface $cache,
+        private readonly ContentSanitizer $contentSanitizer,
     ) {
     }
 
@@ -91,7 +93,7 @@ class BlogController extends AbstractController
                 return $this->redirectToRoute('blog.category.all-posts');
             }
 
-            $contentPayload = $this->createHeadingIndexAndModifyHTML($post->getContent() ?? '');
+            $contentPayload = $this->createHeadingIndexAndModifyHTML($this->contentSanitizer->sanitize($post->getContent() ?? ''));
             $post->setContent($contentPayload['content']);
 
             return $this->render('@EasyBlog/blog/post/view.html.twig', [

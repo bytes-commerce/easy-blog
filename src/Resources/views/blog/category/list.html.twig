@@ -12,7 +12,7 @@
 
 {% block blog_content %}
     {% if category.description|default('') is not empty %}
-        <p class="lead">{{ category.description|raw }}</p>
+        <p class="lead">{{ category.description|easy_blog_html }}</p>
     {% endif %}
 
     {% for post in posts %}
@@ -33,7 +33,7 @@
     {% if category.bottomDescription|default('') is not empty %}
         <hr>
         <div class="mt-4">
-            {{ category.bottomDescription|raw }}
+            {{ category.bottomDescription|easy_blog_html }}
         </div>
     {% endif %}
 {% endblock %}

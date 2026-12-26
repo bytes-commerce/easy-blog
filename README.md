@@ -118,7 +118,13 @@ easy_blog:
   # Required: The host app's User entity that posts reference
   user_entity: 'App\Entity\User'
 
-  # Optional: Vich uploader settings for blog images
+  # Optional: Preview route used by the EasyAdmin post action
+  post_preview_route: 'website_blog_article'
+
+  # Optional: Author relation to the configured user_entity
+  author_relation: false
+
+  # Optional: Upload settings for blog images
   vich_uploader:
     image_path: '/uploads/'
     upload_dir: 'public/uploads/'
@@ -133,6 +139,11 @@ easy_blog:
     page_size: 5
 ```
 
+## Security
+
+- Editor-authored HTML is sanitized server-side with Symfony HtmlSanitizer on save and through the `easy_blog_html` Twig filter on output. Only safe HTML elements and `http`, `https` and `mailto` links are kept.
+- Post image uploads use randomized filenames, an explicit image MIME allowlist and a 5 MB size limit. Replaced and deleted post images are removed from the configured upload directory.
+- Use an HTTPS host and configure your CSP and EasyAdmin firewall for the backend routes. The bundle delegates authentication and authorization to the host application.
 ## Available Routes
 
 | Route                     | Description                                         |

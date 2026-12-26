@@ -22,9 +22,31 @@ services:
 
     BytesCommerce\EasyBlog\Repository\FaqRepositoryInterface: '@BytesCommerce\EasyBlog\Repository\FaqRepository'
 
+    BytesCommerce\EasyBlog\Service\ContentSanitizer:
+        autowire: false
+
+    BytesCommerce\EasyBlog\Twig\EasyBlogHtmlExtension:
+        arguments:
+            $sanitizer: '@BytesCommerce\EasyBlog\Service\ContentSanitizer'
+        tags: ['twig.extension']
+
+    BytesCommerce\EasyBlog\Service\PostImageStorage:
+        autowire: false
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $uploadDir: '%easy_blog.vich_uploader.upload_dir%'
+
+    BytesCommerce\EasyBlog\EventListener\PostImageCleanupListener:
+        arguments:
+            $imageStorage: '@BytesCommerce\EasyBlog\Service\PostImageStorage'
+        tags:
+            - { name: doctrine.event_listener, event: postRemove, method: postRemove }
+
     BytesCommerce\EasyBlog\Controller\Backend\PostCrudController:
         arguments:
             $postPreviewRoute: '%easy_blog.post_preview_route%'
+            $uploadDir: '%easy_blog.vich_uploader.upload_dir%'
+            $imagePath: '%easy_blog.vich_uploader.image_path%'
         tags: ['easyadmin.controller']
 
     BytesCommerce\EasyBlog\Controller\Backend\CategoryCrudController:
@@ -38,6 +60,7 @@ services:
             $postRepository: '@BytesCommerce\EasyBlog\Repository\PostRepositoryInterface'
             $categoryRepository: '@BytesCommerce\EasyBlog\Repository\CategoryRepositoryInterface'
             $cache: '@cache.app'
+            $contentSanitizer: '@BytesCommerce\EasyBlog\Service\ContentSanitizer'
         tags: ['controller.service_arguments']
 
     BytesCommerce\EasyBlog\EventListener\LifecycleListener:

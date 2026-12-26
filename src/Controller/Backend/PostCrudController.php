@@ -7,7 +7,9 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 use BytesCommerce\EasyBlog\Entity\Post;
 use BytesCommerce\EasyBlog\Enum\BlogStateEnum;
 use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
+use BytesCommerce\EasyBlog\Service\ContentSanitizer;
 use BytesCommerce\EasyBlog\Service\HtmlHeadingSanitizer;
+use BytesCommerce\EasyBlog\Service\PostImageStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use DOMDocument;
 use DOMXPath;
@@ -24,6 +26,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -35,7 +38,11 @@ class PostCrudController extends AbstractCrudController
 
     public function __construct(
         private readonly TranslatorInterface $translator,
+        private readonly ContentSanitizer $contentSanitizer,
+        private readonly PostImageStorage $imageStorage,
         private readonly string $postPreviewRoute = 'website_blog_article',
+        private readonly string $uploadDir = 'public/uploads/',
+        private readonly string $imagePath = '/uploads/',
     ) {}
 
     public static function getEntityFqcn(): string
@@ -115,8 +122,13 @@ class PostCrudController extends AbstractCrudController
         yield FormField::addFieldset(self::trans('blog.fieldset.image'), 'fa fa-image');
         yield ImageField::new('image', self::trans('blog.field.image'))
             ->setColumns('col-sm-12')
-            ->setBasePath('/uploads/')
-            ->setUploadDir('public/uploads/')
+            ->setBasePath($this->imagePath)
+            ->setUploadDir($this->uploadDir)
+            ->setUploadedFileNamePattern('[randomhash].[extension]')
+            ->setFileConstraints(new Image(
+                maxSize: 5 * 1024 * 1024,
+                mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+            ))
             ->setHelp(self::trans('blog.help.image'));
         yield TextField::new('credits', self::trans('blog.field.credits'))
             ->hideOnIndex()
@@ -140,27 +152,40 @@ class PostCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        $content = $entityInstance->getContent();
-        if ($content !== null) {
-            $entityInstance->setContent(
-                HtmlHeadingSanitizer::downgradeH1ToH2($this->wrapCodeBlockContainersInPre($content)),
-            );
-        }
-
+        $this->sanitizePost($entityInstance);
         parent::persistEntity($entityManager, $entityInstance);
     }
 
     public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
+        $originalData = $entityManager->getUnitOfWork()->getOriginalEntityData($entityInstance);
+        $oldImage = isset($originalData['image']) && is_string($originalData['image']) ? $originalData['image'] : null;
+
+        $this->sanitizePost($entityInstance);
+        $entityInstance->setUpdatedAt(new \DateTimeImmutable());
+        parent::updateEntity($entityManager, $entityInstance);
+
+        if ($oldImage !== null && $oldImage !== $entityInstance->getImage()) {
+            $this->imageStorage->delete($oldImage);
+        }
+    }
+
+    private function sanitizePost(object $entityInstance): void
+    {
+        if (!$entityInstance instanceof Post) {
+            return;
+        }
+
         $content = $entityInstance->getContent();
         if ($content !== null) {
             $entityInstance->setContent(
-                HtmlHeadingSanitizer::downgradeH1ToH2($this->wrapCodeBlockContainersInPre($content)),
+                HtmlHeadingSanitizer::downgradeH1ToH2(
+                    $this->contentSanitizer->sanitize($this->wrapCodeBlockContainersInPre($content)),
+                ),
             );
         }
 
-        $entityInstance->setUpdatedAt(new \DateTimeImmutable());
-        parent::updateEntity($entityManager, $entityInstance);
+        $entityInstance->setCredits($this->contentSanitizer->sanitizeNullable($entityInstance->getCredits()));
     }
 
     public function configureActions(Actions $actions): Actions

@@ -32,13 +32,13 @@
             <figure class="mb-4">
                 <img src="{{ asset('uploads/' ~ post.image) }}" alt="{{ post.name }}" class="img-fluid rounded">
                 {% if post.credits %}
-                    <figcaption class="text-muted small mt-2">{{ post.credits|raw }}</figcaption>
+                    <figcaption class="text-muted small mt-2">{{ post.credits|easy_blog_html }}</figcaption>
                 {% endif %}
             </figure>
         {% endif %}
 
         <div class="blog-content mb-5">
-            {{ post.content|raw }}
+            {{ post.content|easy_blog_html }}
         </div>
 
         {% if post.faqs|length > 0 %}
@@ -48,7 +48,7 @@
                     <div class="card mb-2">
                         <div class="card-body">
                             <h3 class="h6 fw-bold">{{ faq.question }}</h3>
-                            <p class="mb-0 text-muted">{{ faq.answer|raw }}</p>
+                            <p class="mb-0 text-muted">{{ faq.answer|easy_blog_html }}</p>
                         </div>
                     </div>
                 {% endfor %}

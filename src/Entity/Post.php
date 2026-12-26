@@ -11,6 +11,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 #[ORM\Table(name: 'bytes_commerce_blog_post')]
@@ -28,6 +29,8 @@ class Post implements TimeAwareInterface
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: '/^(?!\/)/', message: 'Der Slug darf nicht mit "/" beginnen.')]
     private ?string $slug = null;
 
     #[ORM\Column(type: Types::TEXT)]
@@ -73,7 +76,7 @@ class Post implements TimeAwareInterface
     #[ORM\JoinTable(name: 'bytes_commerce_blog_post_user')]
     #[ORM\JoinColumn(name: 'post_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
-    private Collection $users;
+    private ?Collection $users = null;
 
     public function __construct()
     {
@@ -131,13 +134,13 @@ class Post implements TimeAwareInterface
      */
     public function getUsers(): Collection
     {
-        return $this->users;
+        return $this->users ??= new ArrayCollection();
     }
 
     public function addUser(AuthorAwareInterface $user): static
     {
-        if (!$this->users->contains($user)) {
-            $this->users->add($user);
+        if (!$this->getUsers()->contains($user)) {
+            $this->getUsers()->add($user);
         }
 
         return $this;
@@ -145,7 +148,7 @@ class Post implements TimeAwareInterface
 
     public function removeUser(AuthorAwareInterface $user): static
     {
-        $this->users->removeElement($user);
+        $this->getUsers()->removeElement($user);
 
         return $this;
     }

@@ -6,6 +6,8 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Faq;
 use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
+use BytesCommerce\EasyBlog\Service\ContentSanitizer;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
@@ -16,6 +18,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
  */
 class FaqCrudController extends AbstractCrudController
 {
+    public function __construct(private readonly ContentSanitizer $contentSanitizer) {}
+
     public static function getEntityFqcn(): string
     {
         return Faq::class;
@@ -27,6 +31,27 @@ class FaqCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(self::trans('blog.faq.entity.singular'))
             ->setEntityLabelInPlural(self::trans('blog.faq.entity.plural'))
             ->setFormThemes(['@!EasyAdmin/crud/form_theme.html.twig', '@EasyBlog/form_theme_blog.html.twig']);
+    }
+
+    public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
+    {
+        $this->sanitizeFaq($entityInstance);
+        parent::persistEntity($entityManager, $entityInstance);
+    }
+
+    public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
+    {
+        $this->sanitizeFaq($entityInstance);
+        parent::updateEntity($entityManager, $entityInstance);
+    }
+
+    private function sanitizeFaq(object $entityInstance): void
+    {
+        if (!$entityInstance instanceof Faq) {
+            return;
+        }
+
+        $entityInstance->setAnswer($this->contentSanitizer->sanitize($entityInstance->getAnswer() ?? ''));
     }
 
     public function configureFields(string $pageName): iterable

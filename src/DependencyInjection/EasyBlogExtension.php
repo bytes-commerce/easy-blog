@@ -26,6 +26,8 @@ final class EasyBlogExtension extends Extension
         $container->setParameter('easy_blog.post_preview_route', $config['post_preview_route'] ?? 'website_blog_article');
         $container->setParameter('easy_blog.author_relation', $config['author_relation'] ?? false);
         $container->setParameter('easy_blog.vich_uploader', $config['vich_uploader'] ?? []);
+        $container->setParameter('easy_blog.vich_uploader.upload_dir', $config['vich_uploader']['upload_dir'] ?? 'public/uploads/');
+        $container->setParameter('easy_blog.vich_uploader.image_path', $config['vich_uploader']['image_path'] ?? '/uploads/');
         $container->setParameter('easy_blog.cache', $config['cache'] ?? []);
         $container->setParameter('easy_blog.pagination', $config['pagination'] ?? []);
     }

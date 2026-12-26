@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BytesCommerce\EasyBlog\Tests\Unit\Entity;
 
+use BytesCommerce\EasyBlog\Entity\AuthorAwareInterface;
 use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Entity\Faq;
 use BytesCommerce\EasyBlog\Entity\Post;
@@ -34,8 +35,24 @@ final class PostTest extends TestCase
         $this->assertEquals(BlogStateEnum::PUBLISHED, $post->getStatus());
     }
 
-    public function testPostCategoryRelation(): void
+    public function testUsersRelationWorksWhenUninitialized(): void
     {
+        $reflection = new \ReflectionClass(Post::class);
+        $post = $reflection->newInstanceWithoutConstructor();
+        $user = $this->createStub(AuthorAwareInterface::class);
+
+        self::assertCount(0, $post->getUsers());
+
+        $post->addUser($user);
+        self::assertCount(1, $post->getUsers());
+        self::assertTrue($post->getUsers()->contains($user));
+
+        $post->removeUser($user);
+        self::assertCount(0, $post->getUsers());
+    }
+
+    public function testPostCategoryRelation(): void
+        {
         $post = new Post();
         $category = new Category();
         $category->setName('Tech');

@@ -6,6 +6,8 @@ namespace BytesCommerce\EasyBlog\Controller\Backend;
 
 use BytesCommerce\EasyBlog\Entity\Category;
 use BytesCommerce\EasyBlog\Form\Field\HugeRteField;
+use BytesCommerce\EasyBlog\Service\ContentSanitizer;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
@@ -23,6 +25,7 @@ class CategoryCrudController extends AbstractCrudController
 
     public function __construct(
         private readonly TranslatorInterface $translator,
+        private readonly ContentSanitizer $contentSanitizer,
     ) {}
 
     public static function getEntityFqcn(): string
@@ -36,6 +39,29 @@ class CategoryCrudController extends AbstractCrudController
             ->setEntityLabelInSingular(self::trans('blog.category.entity.singular'))
             ->setEntityLabelInPlural(self::trans('blog.category.entity.plural'))
             ->setFormThemes(['@!EasyAdmin/crud/form_theme.html.twig', '@EasyBlog/form_theme_blog.html.twig']);
+    }
+
+    public function persistEntity(EntityManagerInterface $entityManager, $entityInstance): void
+    {
+        $this->sanitizeCategory($entityInstance);
+        parent::persistEntity($entityManager, $entityInstance);
+    }
+
+    public function updateEntity(EntityManagerInterface $entityManager, $entityInstance): void
+    {
+        $this->sanitizeCategory($entityInstance);
+        $entityInstance->setUpdatedAt(new \DateTimeImmutable());
+        parent::updateEntity($entityManager, $entityInstance);
+    }
+
+    private function sanitizeCategory(object $entityInstance): void
+    {
+        if (!$entityInstance instanceof Category) {
+            return;
+        }
+
+        $entityInstance->setDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getDescription()));
+        $entityInstance->setBottomDescription($this->contentSanitizer->sanitizeNullable($entityInstance->getBottomDescription()));
     }
 
     public function configureFields(string $pageName): iterable
