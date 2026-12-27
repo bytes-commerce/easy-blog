@@ -7,7 +7,6 @@ namespace BytesCommerce\EasyBlog\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints;
-use Webmozart\Assert\Assert;
 
 trait SeoDataTrait
 {
@@ -30,9 +29,6 @@ trait SeoDataTrait
 
     public function setSeoTitle(?string $seoTitle): void
     {
-        if ($seoTitle !== null) {
-            Assert::maxLength($seoTitle, 255, 'SEO title must not exceed 255 characters.');
-        }
         $this->seoTitle = $seoTitle;
     }
 
@@ -53,9 +49,6 @@ trait SeoDataTrait
 
     public function setSeoKeywords(?string $seoKeywords): void
     {
-        if ($seoKeywords !== null) {
-            Assert::maxLength($seoKeywords, 255, 'SEO keywords must not exceed 255 characters.');
-        }
         $this->seoKeywords = $seoKeywords;
     }
 }
